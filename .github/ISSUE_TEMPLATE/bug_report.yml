@@ -1,0 +1,62 @@
+name: Bug report
+description: Report a reproducible problem with Spectator.
+title: "Bug: "
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        For security vulnerabilities, do not open a public issue. Follow the private
+        reporting instructions in the repository's SECURITY.md file.
+  - type: input
+    id: package-version
+    attributes:
+      label: Spectator version
+      description: The installed package version.
+      placeholder: 0.1.0
+    validations:
+      required: true
+  - type: input
+    id: runtime-versions
+    attributes:
+      label: PHP and CodeIgniter versions
+      placeholder: PHP 8.3, CodeIgniter 4.7
+    validations:
+      required: true
+  - type: dropdown
+    id: driver
+    attributes:
+      label: Server driver
+      options:
+        - Swoole
+        - OpenSwoole
+        - Not applicable
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Include a minimal example and remove credentials, personal data, and other secrets.
+      placeholder: "1. Configure ...\n2. Send ...\n3. Observe ..."
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant logs or output
+      description: Remove secrets and personal data before sharing.
+    validations:
+      required: false
