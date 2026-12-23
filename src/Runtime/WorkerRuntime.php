@@ -18,10 +18,11 @@ use Throwable;
 /** @internal */
 class WorkerRuntime
 {
-    /** @param WorkerMode|null $workerConfig */
-    public function __construct(private CodeIgniter $app, private ?WorkerMode $workerConfig = null)
+    private WorkerMode $workerConfig;
+
+    public function __construct(private CodeIgniter $app, ?WorkerMode $workerConfig = null)
     {
-        $this->workerConfig ??= class_exists(WorkerMode::class) ? config(WorkerMode::class) : new WorkerMode();
+        $this->workerConfig = $workerConfig ?? $this->loadWorkerModeConfig();
     }
 
     public function handle(WorkerRequest $request): WorkerResponse
@@ -90,17 +91,22 @@ class WorkerRuntime
             'database' => static function (): void { DatabaseConfig::cleanupForWorkerMode(); },
             'factories' => static function (): void { Factories::reset(); },
             'services' => static function () use ($workerConfig): void { Services::resetForWorkerMode($workerConfig); },
-            'events' => static function () use ($workerConfig): void { Events::cleanupForWorkerMode($workerConfig->resetEventListeners ?? true); },
+            'events' => static function () use ($workerConfig): void { Events::cleanupForWorkerMode($workerConfig->resetEventListeners); },
             'toolbar' => static function (): void {
                 if (defined('CI_DEBUG') && CI_DEBUG && Services::has('toolbar')) {
                     Services::toolbar()->reset();
                 }
             },
             'gc' => static function () use ($workerConfig): void {
-                if ($workerConfig->forceGarbageCollection ?? false) {
+                if ($workerConfig->forceGarbageCollection) {
                     gc_collect_cycles();
                 }
             },
         ];
+    }
+
+    private function loadWorkerModeConfig(): WorkerMode
+    {
+        return new WorkerMode();
     }
 }

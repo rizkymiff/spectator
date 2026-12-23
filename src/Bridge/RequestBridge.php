@@ -6,6 +6,7 @@ namespace RizkyMiff\Spectator\Bridge;
 
 use CodeIgniter\HTTP\IncomingRequest;
 use CodeIgniter\HTTP\URI;
+use CodeIgniter\HTTP\UserAgent;
 use CodeIgniter\Config\Services;
 use Config\App;
 use RizkyMiff\Spectator\Runtime\WorkerRequest;
@@ -13,9 +14,7 @@ use RizkyMiff\Spectator\Runtime\WorkerRequest;
 /** @internal */
 final class RequestBridge
 {
-    /** @var array<string, mixed> */
-    private array $native = [];
-    /** @var array<string, array> */
+    /** @var array<string, array<array-key, mixed>> */
     private array $serviceGlobals = [];
     private bool $snapshotted = false;
 
@@ -33,24 +32,19 @@ final class RequestBridge
         if ($request->body !== '') {
             $server['CONTENT_LENGTH'] = (string) strlen($request->body);
         }
-        $_SERVER = $server;
-        $_GET = $request->query;
-        $_POST = $request->post;
-        $_COOKIE = $request->cookies;
-        $_FILES = $request->files;
-        $_REQUEST = array_merge($_GET, $_POST, $_COOKIE);
-
         $globals = Services::superglobals();
-        $globals->setGlobalArray('server', $_SERVER);
-        $globals->setGlobalArray('get', $_GET);
-        $globals->setGlobalArray('post', $_POST);
-        $globals->setGlobalArray('cookie', $_COOKIE);
-        $globals->setGlobalArray('files', $_FILES);
-        $globals->setGlobalArray('request', $_REQUEST);
+        $globals->setGlobalArray('server', $this->normalizeGlobal($server));
+        $globals->setGlobalArray('get', $this->normalizeGlobal($request->query));
+        $globals->setGlobalArray('post', $this->normalizeGlobal($request->post));
+        $globals->setGlobalArray('cookie', $this->normalizeGlobal($request->cookies));
+        $globals->setGlobalArray('files', $this->normalizeGlobal($request->files));
+        $globals->setGlobalArray('request', $this->normalizeGlobal(array_merge($request->query, $request->post, $request->cookies)));
 
         $config = config(App::class);
-        $uri = new URI((string) ($server['REQUEST_SCHEME'] ?? 'http') . '://' . ($server['HTTP_HOST'] ?? 'localhost') . $request->uri);
-        $incoming = new IncomingRequest($config, $uri, $request->body, Services::userAgent());
+        $scheme = is_string($server['REQUEST_SCHEME'] ?? null) ? $server['REQUEST_SCHEME'] : 'http';
+        $host = is_string($server['HTTP_HOST'] ?? null) ? $server['HTTP_HOST'] : 'localhost';
+        $uri = new URI($scheme . '://' . $host . $request->uri);
+        $incoming = new IncomingRequest($config, $uri, $request->body, new UserAgent());
         $incoming->setMethod(strtoupper($request->method));
         $incoming->setProtocolVersion($request->protocolVersion);
         foreach ($request->headers as $name => $value) {
@@ -68,10 +62,8 @@ final class RequestBridge
         if (! $this->snapshotted) {
             return;
         }
-        foreach (['SERVER' => 'server', 'GET' => 'get', 'POST' => 'post', 'COOKIE' => 'cookie', 'FILES' => 'files', 'REQUEST' => 'request'] as $native => $service) {
-            $nativeValue = $this->native[$native] ?? [];
-            $GLOBALS['_' . $native] = $nativeValue;
-            Services::superglobals()->setGlobalArray($service, $this->serviceGlobals[$service] ?? []);
+        foreach (['server', 'get', 'post', 'cookie', 'files', 'request'] as $service) {
+        Services::superglobals()->setGlobalArray($service, $this->normalizeGlobal($this->serviceGlobals[$service] ?? []));
         }
         $this->snapshotted = false;
     }
@@ -80,9 +72,6 @@ final class RequestBridge
     {
         if ($this->snapshotted) {
             return;
-        }
-        foreach (['SERVER', 'GET', 'POST', 'COOKIE', 'FILES', 'REQUEST'] as $name) {
-            $this->native[$name] = $GLOBALS['_' . $name] ?? [];
         }
         $globals = Services::superglobals();
         foreach (['server', 'get', 'post', 'cookie', 'files', 'request'] as $name) {
@@ -96,5 +85,25 @@ final class RequestBridge
             };
         }
         $this->snapshotted = true;
+    }
+
+    /**
+     * @param array<array-key, mixed> $values
+     * @return array<string, array<array-key, mixed>|float|int|string>
+     */
+    private function normalizeGlobal(array $values): array
+    {
+        $normalized = [];
+        foreach ($values as $key => $value) {
+            if (! is_string($key)) {
+                continue;
+            }
+            if (is_array($value) || is_int($value) || is_float($value) || is_string($value)) {
+                $normalized[$key] = $value;
+            } elseif (is_bool($value)) {
+                $normalized[$key] = (int) $value;
+            }
+        }
+        return $normalized;
     }
 }

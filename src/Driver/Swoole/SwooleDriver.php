@@ -15,6 +15,7 @@ use Throwable;
 /** @internal */
 final class SwooleDriver implements DriverInterface
 {
+    /** @param Closure(string, string, int): object|null $serverFactory */
     public function __construct(private RuntimeState $state, private Closure $boot, private ?Closure $serverFactory = null) {}
 
     public function start(): int
@@ -30,27 +31,27 @@ final class SwooleDriver implements DriverInterface
             $sock = defined('SWOOLE_SOCK_TCP') ? SWOOLE_SOCK_TCP : 1;
             $server = new $serverClass($this->state->host, $this->state->port, $mode, $sock);
         }
-        $server->set([
+        $this->invokeServer($server, 'set', [[
             'enable_coroutine' => false,
             'worker_num' => $this->state->workers,
             'max_request' => $this->state->maxRequests,
-        ]);
+        ]]);
         $pid = null;
         $handlers = [];
-        $server->on('Start', function (object $server) use (&$pid): void {
+        $this->invokeServer($server, 'on', ['Start', function (object $server) use (&$pid): void {
             $pid = (int) ($server->master_pid ?? 0);
             $directory = dirname($this->state->pidFile);
             if (! is_dir($directory) && ! mkdir($directory, 0775, true) && ! is_dir($directory)) {
                 throw new RuntimeException('Unable to create pid directory.');
             }
             file_put_contents($this->state->pidFile, (string) $pid, LOCK_EX);
-        });
-        $server->on('Shutdown', function () use (&$pid): void {
+        }]);
+        $this->invokeServer($server, 'on', ['Shutdown', function () use (&$pid): void {
             if ($pid !== null && is_file($this->state->pidFile) && trim((string) file_get_contents($this->state->pidFile)) === (string) $pid) {
                 unlink($this->state->pidFile);
             }
-        });
-        $server->on('WorkerStart', function (object $server, int $workerId) use (&$handlers): void {
+        }]);
+        $this->invokeServer($server, 'on', ['WorkerStart', function (object $server, int $workerId) use (&$handlers): void {
             try {
                 $app = ($this->boot)();
                 if (! $app instanceof CodeIgniter) {
@@ -64,13 +65,15 @@ final class SwooleDriver implements DriverInterface
                     $server->stop((int) ($server->worker_id ?? 0), true);
                 }
             }
-        });
-        $server->on('Request', function (object $request, object $response) use ($server, &$handlers): void {
+        }]);
+        $this->invokeServer($server, 'on', ['Request', function (object $request, object $response) use ($server, &$handlers): void {
             $workerId = (int) ($server->worker_id ?? 0);
             $handler = $handlers[$workerId] ?? null;
             if (! $handler instanceof SwooleRequestHandler) {
-                $response->status(503);
-                $response->end('Worker unavailable');
+                if (is_callable([$response, 'status']) && is_callable([$response, 'end'])) {
+                    call_user_func([$response, 'status'], 503);
+                    call_user_func([$response, 'end'], 'Worker unavailable');
+                }
                 return;
             }
             $raw = [];
@@ -80,18 +83,27 @@ final class SwooleDriver implements DriverInterface
             }
             $body = method_exists($request, 'rawContent') ? $request->rawContent() : '';
             $handler->handle($raw, is_string($body) ? $body : '', new NativeResponseAdapter($response), function () use ($server): void {
-                if (method_exists($server, 'stop') && isset($server->worker_id)) {
-                    $server->stop((int) $server->worker_id, true);
+                if (is_callable([$server, 'stop']) && isset($server->worker_id)) {
+                    call_user_func([$server, 'stop'], (int) $server->worker_id, true);
                     return;
                 }
                 log_message('critical', 'Unable to recycle dirty Spectator worker; reloading server as last resort.');
-                if (method_exists($server, 'reload')) {
-                    $server->reload();
-                } else {
-                    $server->shutdown();
+                if (is_callable([$server, 'reload'])) {
+                    call_user_func([$server, 'reload']);
+                } elseif (is_callable([$server, 'shutdown'])) {
+                    call_user_func([$server, 'shutdown']);
                 }
             });
-        });
-        return $server->start() === false ? 1 : 0;
+        }]);
+        return $this->invokeServer($server, 'start') === false ? 1 : 0;
+    }
+
+    /** @param list<mixed> $arguments */
+    private function invokeServer(object $server, string $method, array $arguments = []): mixed
+    {
+        if (! is_callable([$server, $method])) {
+            throw new RuntimeException('Swoole server does not support ' . $method . '.');
+        }
+        return call_user_func_array([$server, $method], $arguments);
     }
 }

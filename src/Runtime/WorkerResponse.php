@@ -7,7 +7,10 @@ namespace RizkyMiff\Spectator\Runtime;
 /** @internal */
 final readonly class WorkerResponse
 {
-    /** @param array<string, string> $headers @param list<WorkerCookie> $cookies */
+    /**
+     * @param array<string, string> $headers
+     * @param list<WorkerCookie>    $cookies
+     */
     public function __construct(
         public int $status = 200,
         public string $reason = '',

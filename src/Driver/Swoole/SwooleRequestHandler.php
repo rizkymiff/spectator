@@ -18,17 +18,14 @@ final class SwooleRequestHandler
     /** @param array<string, mixed> $raw */
     public function handle(array $raw, string $rawBody, ResponseAdapter $adapter, callable $recycle): void
     {
-        $recycleNeeded = false;
         try {
             $request = $this->mapper->map($raw, $rawBody);
             $response = $this->runtime->handle($request);
             $this->writer->write($adapter, $response);
             return;
         } catch (DirtyWorkerException $e) {
-            $recycleNeeded = true;
             $response = $e->buffersRestored && $e->response !== null ? $e->response : $this->internalError();
         } catch (Throwable $e) {
-            $recycleNeeded = true;
             log_message('error', 'Spectator request failed: {message}', ['message' => $e->getMessage()]);
             $response = $this->internalError();
         }
@@ -38,10 +35,8 @@ final class SwooleRequestHandler
         } catch (Throwable $e) {
             log_message('error', 'Spectator response write failed: {message}', ['message' => $e->getMessage()]);
         } finally {
-            if ($recycleNeeded) {
-                try { $recycle(); } catch (Throwable $e) {
-                    log_message('error', 'Spectator worker recycle failed: {message}', ['message' => $e->getMessage()]);
-                }
+            try { $recycle(); } catch (Throwable $e) {
+                log_message('error', 'Spectator worker recycle failed: {message}', ['message' => $e->getMessage()]);
             }
         }
     }

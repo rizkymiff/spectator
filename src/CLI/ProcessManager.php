@@ -27,7 +27,7 @@ final class ProcessManager
             throw new RuntimeException('Unable to start detached Spectator server process.');
         }
         $status = proc_get_status($process);
-        return (int) ($status['pid'] ?? 0);
+        return $status['pid'];
     }
 
     public function readPid(string $pidFile): ?int

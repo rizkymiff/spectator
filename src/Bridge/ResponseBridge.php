@@ -15,17 +15,25 @@ final class ResponseBridge
     {
         $headers = [];
         foreach ($response->headers() as $name => $header) {
-            $headers[strtolower((string) $name)] = implode(', ', $header->getValues());
+            $values = is_array($header) ? $header : [$header];
+            $lines = [];
+            foreach ($values as $value) {
+                $headerValue = $value->getValue();
+                foreach (is_array($headerValue) ? $headerValue : [$headerValue] as $line) {
+                    if (is_scalar($line)) {
+                        $lines[] = (string) $line;
+                    }
+                }
+            }
+            $headers[strtolower((string) $name)] = implode(', ', $lines);
         }
         $cookies = [];
-        if (method_exists($response, 'getCookies')) {
-            foreach ($response->getCookies() as $cookie) {
-                $cookies[] = new WorkerCookie(
-                    $cookie->getName(), $cookie->getValue(), $cookie->getExpiresTimestamp(),
-                    $cookie->getPath(), $cookie->getDomain(), $cookie->isSecure(),
-                    $cookie->isHTTPOnly(), (string) $cookie->getSameSite(),
-                );
-            }
+        foreach ($response->getCookies() as $cookie) {
+            $cookies[] = new WorkerCookie(
+                $cookie->getName(), $cookie->getValue(), $cookie->getExpiresTimestamp(),
+                $cookie->getPath(), $cookie->getDomain(), $cookie->isSecure(),
+                $cookie->isHTTPOnly(), (string) $cookie->getSameSite(),
+            );
         }
         return new WorkerResponse(
             $response->getStatusCode(),

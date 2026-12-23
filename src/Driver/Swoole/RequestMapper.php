@@ -19,7 +19,8 @@ final class RequestMapper
                 $headers[strtolower((string) $name)] = (string) $value;
             }
         }
-        $uri = (string) ($server['request_uri'] ?? '/');
+        $rawUri = $server['request_uri'] ?? '/';
+        $uri = is_string($rawUri) ? $rawUri : '/';
         $path = explode('?', $uri, 2)[0];
         if ($path === '' || $path[0] !== '/') {
             $path = '/' . $path;
@@ -37,7 +38,8 @@ final class RequestMapper
                 }
             }
         }
-        $version = (string) ($server['server_protocol'] ?? 'HTTP/1.1');
+        $rawVersion = $server['server_protocol'] ?? 'HTTP/1.1';
+        $version = is_string($rawVersion) ? $rawVersion : 'HTTP/1.1';
         $version = str_starts_with($version, 'HTTP/') ? substr($version, 5) : $version;
         if (! in_array($version, ['1.0', '1.1', '2.0', '3.0'], true)) {
             $version = '1.1';
@@ -58,8 +60,10 @@ final class RequestMapper
                 $normalizedCookies[(string) $name] = (string) $value;
             }
         }
+        $rawMethod = $server['request_method'] ?? 'GET';
+        $method = is_string($rawMethod) ? $rawMethod : 'GET';
         return new WorkerRequest(
-            strtoupper((string) ($server['request_method'] ?? 'GET')),
+            strtoupper($method),
             $path,
             $version,
             $headers,
@@ -72,7 +76,10 @@ final class RequestMapper
         );
     }
 
-    /** @param array<string, mixed> $files @return array<string, mixed> */
+    /**
+     * @param array<string, mixed> $files
+     * @return array<string, array{name: mixed, type: mixed, tmp_name: mixed, error: mixed, size: mixed}>
+     */
     private function normalizeFiles(array $files): array
     {
         $result = [];
