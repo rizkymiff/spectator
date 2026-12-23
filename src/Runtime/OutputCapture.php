@@ -11,6 +11,7 @@ final class OutputCapture
     private bool $started = false;
     private bool $popped = false;
     private bool $restored = false;
+    private bool $draining = false;
     private string $contents = '';
 
     public function start(): void
@@ -20,8 +21,11 @@ final class OutputCapture
         }
         $this->baseline = ob_get_level();
         $this->started = true;
-        ob_start(function (string $chunk): string {
+        ob_start(function (string $chunk, int $phase): string {
             $this->contents .= $chunk;
+            if (($phase & PHP_OUTPUT_HANDLER_FINAL) !== 0 && ! $this->draining) {
+                $this->popped = true;
+            }
             return '';
         });
     }
@@ -36,10 +40,32 @@ final class OutputCapture
             return $this->contents;
         }
 
+        if ($this->popped) {
+            while (ob_get_level() > $this->baseline) {
+                $status = ob_get_status();
+                if (! (($status['flags'] ?? 0) & PHP_OUTPUT_HANDLER_REMOVABLE)) {
+                    $this->restored = false;
+                    return $this->contents;
+                }
+                $before = ob_get_level();
+                @ob_end_clean();
+                if (ob_get_level() >= $before) {
+                    $this->restored = false;
+                    return $this->contents;
+                }
+            }
+            $this->restored = false;
+            return $this->contents;
+        }
+
         while (ob_get_level() > $this->baseline + 1) {
             $status = ob_get_status();
             if (($status['flags'] ?? 0) & PHP_OUTPUT_HANDLER_REMOVABLE) {
-                ob_end_flush();
+                $before = ob_get_level();
+                if (! @ob_end_flush() || ob_get_level() >= $before) {
+                    $this->restored = false;
+                    return $this->contents;
+                }
                 continue;
             }
             $this->restored = false;
@@ -58,7 +84,14 @@ final class OutputCapture
             return $this->contents;
         }
 
-        ob_end_flush();
+        $this->draining = true;
+        $before = ob_get_level();
+        $success = @ob_end_flush();
+        $this->draining = false;
+        if (! $success || ob_get_level() >= $before) {
+            $this->restored = false;
+            return $this->contents;
+        }
         $this->restored = ! $this->popped && ob_get_level() === $this->baseline;
         return $this->contents;
     }

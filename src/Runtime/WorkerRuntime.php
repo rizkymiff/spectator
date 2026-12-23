@@ -31,9 +31,8 @@ class WorkerRuntime
         $responseBridge = new ResponseBridge();
         $errors = [];
         $response = null;
-        $capture->start();
-
         try {
+            $capture->start();
             DatabaseConfig::reconnectForWorkerMode();
             Services::reconnectCacheForWorkerMode();
             $this->app->resetForWorkerMode();
