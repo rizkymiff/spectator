@@ -7,7 +7,7 @@ Spectator runs CodeIgniter 4.7 applications on sequential Swoole or OpenSwoole w
 - PHP 8.2 or later
 - CodeIgniter 4.7 or later
 - `ext-swoole` or `ext-openswoole`
-- `ext-posix` for `spectator:stop`, `spectator:reload`, and `spectator:status`
+- `ext-posix` for daemon startup and `spectator:stop`, `spectator:reload`, and `spectator:status`
 
 ## Install
 
