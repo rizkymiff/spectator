@@ -41,4 +41,29 @@ final class RequestMapperTest extends TestCase
         self::assertSame([], $request->post);
         self::assertSame([], $request->files);
     }
+
+    public function testDropsMalformedLeavesFromNestedMultiFileUpload(): void
+    {
+        $request = (new RequestMapper())->map([
+            'files' => [
+                'upload' => [
+                    'name' => ['group' => ['valid' => 'a.txt', 'malformed-shape' => ['nested.txt'], 'malformed-type' => 'c.txt']],
+                    'type' => ['group' => ['valid' => 'text/plain', 'malformed-shape' => 'text/plain', 'malformed-type' => 'text/plain']],
+                    'tmp_name' => ['group' => ['valid' => '/tmp/a', 'malformed-shape' => '/tmp/b', 'malformed-type' => '/tmp/c']],
+                    'error' => ['group' => ['valid' => 0, 'malformed-shape' => 0, 'malformed-type' => 0]],
+                    'size' => ['group' => ['valid' => 3, 'malformed-shape' => 4, 'malformed-type' => '5']],
+                ],
+            ],
+        ], '');
+
+        self::assertSame([
+            'upload' => [
+                'name' => ['group' => ['valid' => 'a.txt']],
+                'type' => ['group' => ['valid' => 'text/plain']],
+                'tmp_name' => ['group' => ['valid' => '/tmp/a']],
+                'error' => ['group' => ['valid' => 0]],
+                'size' => ['group' => ['valid' => 3]],
+            ],
+        ], $request->files);
+    }
 }

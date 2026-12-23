@@ -87,16 +87,72 @@ final class RequestMapper
             if (! is_array($file)) {
                 continue;
             }
-            foreach (['name', 'type', 'tmp_name', 'error', 'size'] as $field) {
-                if (! array_key_exists($field, $file)) {
-                    continue 2;
-                }
+            $normalized = $this->normalizeUploadNode($file);
+            if ($normalized === null) {
+                continue;
             }
-            $result[(string) $name] = [
-                'name' => $file['name'], 'type' => $file['type'], 'tmp_name' => $file['tmp_name'],
-                'error' => $file['error'], 'size' => $file['size'],
-            ];
+            $result[(string) $name] = $normalized;
         }
         return $result;
+    }
+
+    /**
+     * @param array<array-key, mixed> $fields
+     * @return array{name: mixed, type: mixed, tmp_name: mixed, error: mixed, size: mixed}|null
+     */
+    private function normalizeUploadNode(array $fields): ?array
+    {
+        $names = ['name', 'type', 'tmp_name', 'error', 'size'];
+        foreach ($names as $field) {
+            if (! array_key_exists($field, $fields)) {
+                return null;
+            }
+        }
+
+        $isGroup = is_array($fields['name']);
+        foreach ($names as $field) {
+            if (is_array($fields[$field]) !== $isGroup) {
+                return null;
+            }
+        }
+
+        if (! $isGroup) {
+            if (
+                ! is_string($fields['name']) || ! is_string($fields['type']) || ! is_string($fields['tmp_name'])
+                || ! is_int($fields['error']) || ! is_int($fields['size'])
+            ) {
+                return null;
+            }
+
+            return [
+                'name' => $fields['name'],
+                'type' => $fields['type'],
+                'tmp_name' => $fields['tmp_name'],
+                'error' => $fields['error'],
+                'size' => $fields['size'],
+            ];
+        }
+
+        $normalized = ['name' => [], 'type' => [], 'tmp_name' => [], 'error' => [], 'size' => []];
+        foreach ($fields['name'] as $key => $_) {
+            $children = [];
+            foreach ($names as $field) {
+                $values = $fields[$field];
+                if (! is_array($values) || ! array_key_exists($key, $values)) {
+                    continue 2;
+                }
+                $children[$field] = $values[$key];
+            }
+
+            $child = $this->normalizeUploadNode($children);
+            if ($child === null) {
+                continue;
+            }
+            foreach ($names as $field) {
+                $normalized[$field][$key] = $child[$field];
+            }
+        }
+
+        return $normalized['name'] === [] ? null : $normalized;
     }
 }
