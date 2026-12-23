@@ -22,8 +22,11 @@ final class RequestBridge
     {
         $this->snapshot();
         $server = $request->server;
+        $queryString = http_build_query($request->query, '', '&', PHP_QUERY_RFC3986);
+        $requestUri = $request->uri . ($queryString === '' ? '' : '?' . $queryString);
         $server['REQUEST_METHOD'] = strtoupper($request->method);
-        $server['REQUEST_URI'] = $request->uri;
+        $server['REQUEST_URI'] = $requestUri;
+        $server['QUERY_STRING'] = $queryString;
         $server['SERVER_PROTOCOL'] = 'HTTP/' . $request->protocolVersion;
         foreach ($request->headers as $name => $value) {
             $key = strtoupper(str_replace('-', '_', $name));
@@ -43,7 +46,7 @@ final class RequestBridge
         $config = config(App::class);
         $scheme = is_string($server['REQUEST_SCHEME'] ?? null) ? $server['REQUEST_SCHEME'] : 'http';
         $host = is_string($server['HTTP_HOST'] ?? null) ? $server['HTTP_HOST'] : 'localhost';
-        $uri = new URI($scheme . '://' . $host . $request->uri);
+        $uri = new URI($scheme . '://' . $host . $requestUri);
         $incoming = new IncomingRequest($config, $uri, $request->body, new UserAgent());
         $incoming->setMethod(strtoupper($request->method));
         $incoming->setProtocolVersion($request->protocolVersion);

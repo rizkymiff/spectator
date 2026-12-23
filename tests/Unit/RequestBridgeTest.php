@@ -39,7 +39,7 @@ final class RequestBridgeTest extends TestCase
         $bridge = new RequestBridge();
         try {
             $incoming = $bridge->build(new WorkerRequest(
-                'POST', '/items', '1.1', ['x-test' => 'yes', 'content-type' => 'application/json', 'content-length' => '7'], [123 => 'numeric-key'], ['sid' => 'abc'], ['REMOTE_ADDR' => '203.0.113.9'], 'payload', ['name' => 'Ada'], [],
+                'POST', '/items', '1.1', ['x-test' => 'yes', 'content-type' => 'application/json', 'content-length' => '7'], [123 => 'numeric-key', 'page' => '2'], ['sid' => 'abc'], ['REMOTE_ADDR' => '203.0.113.9'], 'payload', ['name' => 'Ada'], [],
             ));
 
             $requestService = service('request');
@@ -49,6 +49,9 @@ final class RequestBridgeTest extends TestCase
             self::assertSame('payload', $requestService->getBody());
             self::assertSame('7', $requestService->getHeaderLine('content-length'));
             self::assertSame('POST', $_SERVER['REQUEST_METHOD']);
+            self::assertSame('/items?123=numeric-key&page=2', $_SERVER['REQUEST_URI']);
+            self::assertSame('123=numeric-key&page=2', $_SERVER['QUERY_STRING']);
+            self::assertSame('123=numeric-key&page=2', $incoming->getUri()->getQuery());
             self::assertSame('yes', $_SERVER['HTTP_X_TEST']);
             self::assertSame('numeric-key', $_GET[123]);
             self::assertSame('Ada', $_POST['name']);
@@ -85,4 +88,5 @@ final class RequestBridgeTest extends TestCase
             }
         }
     }
+
 }

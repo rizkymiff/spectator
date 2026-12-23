@@ -18,3 +18,4 @@ All notable changes to Spectator are documented here. Entries are grouped by rel
 - Override CI4's shared `request` and `uri` services with the worker request objects so service consumers receive the original body and headers.
 - Define CI4's `FCPATH` and `SUPPORTPATH` constants in the plain-PHP worker entrypoint so exception rendering works in normal and testing environments.
 - Avoid duplicating a response body when it is identical to output captured from the worker.
+- Build `QUERY_STRING`, `REQUEST_URI`, and the CI4 URI query from each worker request's query values.
