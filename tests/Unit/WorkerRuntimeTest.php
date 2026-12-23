@@ -19,7 +19,7 @@ final class WorkerRuntimeTest extends TestCase
     public function testResetsApplicationAndHandlesSequentialRequests(): void
     {
         $app = $this->createAppMock([$this->createResponse('first'), $this->createResponse('second')]);
-        $runtime = new WorkerRuntime($app, new WorkerMode());
+        $runtime = new TestWorkerRuntime($app, new WorkerMode());
 
         $first = $runtime->handle(new WorkerRequest('GET', '/first'));
         $second = $runtime->handle(new WorkerRequest('GET', '/second'));
@@ -40,7 +40,36 @@ final class WorkerRuntimeTest extends TestCase
         } catch (DirtyWorkerException $exception) {
             self::assertTrue($exception->buffersRestored);
             self::assertSame('saved', $exception->response?->body);
+            self::assertContains('gc', $runtime->completedSteps);
+            self::assertContains('database: cleanup failed', $exception->cleanupErrors);
         }
+    }
+
+    public function testExceptionRenderingFailureStillAttemptsAllCleanupSteps(): void
+    {
+        $app = $this->createThrowingAppMock(new RuntimeException('handler failed'), true);
+        $runtime = new FailingRenderWorkerRuntime($app, new WorkerMode());
+
+        try {
+            $runtime->handle(new WorkerRequest('GET', '/failure'));
+            self::fail('Expected failed exception rendering to mark the worker dirty.');
+        } catch (DirtyWorkerException $exception) {
+            self::assertNull($exception->response);
+            self::assertTrue($exception->buffersRestored);
+            self::assertContains('exception-handler: render failed', $exception->cleanupErrors);
+            self::assertContains('gc', $runtime->completedSteps);
+        }
+    }
+
+    public function testReconnectFailureStillRendersAndCleansRequest(): void
+    {
+        $app = $this->createAppMock([]);
+        $runtime = new FailingReconnectWorkerRuntime($app, new WorkerMode(), $this->createResponse('reconnect failed'));
+
+        $response = $runtime->handle(new WorkerRequest('GET', '/reconnect'));
+
+        self::assertSame('reconnect failed', $response->body);
+        self::assertContains('gc', $runtime->completedSteps);
     }
 
     /** @param list<ResponseInterface> $responses */
@@ -52,6 +81,22 @@ final class WorkerRuntimeTest extends TestCase
             ->getMock();
         $app->expects(self::exactly(count($responses)))->method('resetForWorkerMode');
         $app->expects(self::exactly(count($responses)))->method('run')->willReturnOnConsecutiveCalls(...$responses);
+
+        return $app;
+    }
+
+    private function createThrowingAppMock(RuntimeException $exception, bool $throwInHandler = false): CodeIgniter
+    {
+        $app = $this->getMockBuilder(CodeIgniter::class)
+            ->disableOriginalConstructor()
+            ->onlyMethods(['resetForWorkerMode', 'setContext', 'setRequest', 'run'])
+            ->getMock();
+        $app->expects(self::once())->method('resetForWorkerMode');
+        if ($throwInHandler) {
+            $app->expects(self::once())->method('run')->willThrowException($exception);
+        } else {
+            $app->expects(self::never())->method('run');
+        }
 
         return $app;
     }
@@ -69,16 +114,81 @@ final class WorkerRuntimeTest extends TestCase
     }
 }
 
-final class FailingCleanupWorkerRuntime extends WorkerRuntime
+class TestWorkerRuntime extends WorkerRuntime
 {
+    protected function reconnect(): void {}
+}
+
+final class FailingCleanupWorkerRuntime extends TestWorkerRuntime
+{
+    /** @var list<string> */
+    public array $completedSteps = [];
+
     /** @return array<string, callable(): void> */
     protected function cleanupSteps(\RizkyMiff\Spectator\Bridge\RequestBridge $bridge, \RizkyMiff\Spectator\Runtime\OutputCapture $capture): array
     {
         $steps = parent::cleanupSteps($bridge, $capture);
-        $steps['injected-failure'] = static function (): void {
-            throw new RuntimeException('cleanup failed');
-        };
+        $steps['database'] = static function (): void { throw new RuntimeException('cleanup failed'); };
+        $steps['gc'] = function (): void { $this->completedSteps[] = 'gc'; };
 
+        return $steps;
+    }
+}
+
+final class FailingRenderWorkerRuntime extends TestWorkerRuntime
+{
+    /** @var list<string> */
+    public array $completedSteps = [];
+
+    protected function renderException(\Throwable $exception): ResponseInterface
+    {
+        throw new RuntimeException('render failed', 0, $exception);
+    }
+
+    /** @return array<string, callable(): void> */
+    protected function cleanupSteps(\RizkyMiff\Spectator\Bridge\RequestBridge $bridge, \RizkyMiff\Spectator\Runtime\OutputCapture $capture): array
+    {
+        $steps = parent::cleanupSteps($bridge, $capture);
+        foreach ($steps as $name => $cleanup) {
+            $steps[$name] = function () use ($name, $cleanup): void {
+                $cleanup();
+                $this->completedSteps[] = $name;
+            };
+        }
+        return $steps;
+    }
+}
+
+final class FailingReconnectWorkerRuntime extends TestWorkerRuntime
+{
+    /** @var list<string> */
+    public array $completedSteps = [];
+
+    public function __construct(CodeIgniter $app, WorkerMode $workerConfig, private ResponseInterface $fallback)
+    {
+        parent::__construct($app, $workerConfig);
+    }
+
+    protected function reconnect(): void
+    {
+        throw new RuntimeException('reconnect failed');
+    }
+
+    protected function renderException(\Throwable $exception): ResponseInterface
+    {
+        return $this->fallback;
+    }
+
+    /** @return array<string, callable(): void> */
+    protected function cleanupSteps(\RizkyMiff\Spectator\Bridge\RequestBridge $bridge, \RizkyMiff\Spectator\Runtime\OutputCapture $capture): array
+    {
+        $steps = parent::cleanupSteps($bridge, $capture);
+        foreach ($steps as $name => $cleanup) {
+            $steps[$name] = function () use ($name, $cleanup): void {
+                $cleanup();
+                $this->completedSteps[] = $name;
+            };
+        }
         return $steps;
     }
 }

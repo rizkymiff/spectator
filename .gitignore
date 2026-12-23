@@ -1,3 +1,4 @@
 /vendor/
 /coverage/
 /.phpunit.cache/
+/tests/Fixture/runtime/

@@ -11,19 +11,20 @@ if (! function_exists('log_message')) {
 if (! function_exists('config')) {
     function config(string $name): object
     {
-        return (new ReflectionClass($name))->newInstanceWithoutConstructor();
+        $class = str_contains($name, '\\') ? $name : 'Config\\' . $name;
+        return (new ReflectionClass($class))->newInstanceWithoutConstructor();
     }
 }
 
 if (! function_exists('service')) {
     function service(string $name): object
     {
-        return \CodeIgniter\Config\Services::$name();
+        return \Config\Services::$name();
     }
 }
 
 if (! defined('COMPOSER_PATH')) {
-    define('COMPOSER_PATH', dirname(__DIR__) . '/composer.json');
+    define('COMPOSER_PATH', dirname(__DIR__) . '/vendor/autoload.php');
 }
 
 if (! defined('CI_DEBUG')) {

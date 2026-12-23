@@ -34,8 +34,7 @@ class WorkerRuntime
         $response = null;
         try {
             $capture->start();
-            DatabaseConfig::reconnectForWorkerMode();
-            Services::reconnectCacheForWorkerMode();
+            $this->reconnect();
             $this->app->resetForWorkerMode();
             $this->app->setContext('web');
             $incoming = $bridge->build($request);
@@ -46,8 +45,7 @@ class WorkerRuntime
             }
         } catch (Throwable $e) {
             try {
-                Services::exceptions()->exceptionHandler($e);
-                $result = Services::response();
+                $result = $this->renderException($e);
                 $response = $responseBridge->build($result, $capture->drain());
             } catch (Throwable $renderError) {
                 $errors[] = 'exception-handler: ' . $renderError->getMessage();
@@ -74,6 +72,19 @@ class WorkerRuntime
             throw new DirtyWorkerException($response, $capture->restored(), $errors);
         }
         return $response;
+    }
+
+    protected function reconnect(): void
+    {
+        DatabaseConfig::reconnectForWorkerMode();
+        Services::reconnectCacheForWorkerMode();
+    }
+
+    protected function renderException(Throwable $exception): ResponseInterface
+    {
+        Services::exceptions()->exceptionHandler($exception);
+
+        return Services::response();
     }
 
     /** @return array<string, callable(): void> */

@@ -27,3 +27,16 @@ jobs:
       - run: composer analyse
       - run: composer test
 
+  integration-openswoole:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: intl, mbstring, sqlite3, posix, openswoole
+          tools: composer:v2
+      - run: composer install --no-interaction --prefer-dist
+      - run: php -r "if (! extension_loaded('openswoole')) { fwrite(STDERR, 'ext-openswoole is required for this job'.PHP_EOL); exit(1); }"
+      - run: composer test
+

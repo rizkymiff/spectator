@@ -54,6 +54,7 @@ final class ProcessManagerTest extends TestCase
         self::assertIsResource($process);
 
         try {
+            usleep(50_000);
             $status = proc_get_status($process);
             self::assertTrue((new ProcessManager())->isRunning($status['pid'], $entryPoint, $stateFile));
         } finally {
