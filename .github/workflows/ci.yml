@@ -25,4 +25,5 @@ jobs:
         run: composer update --no-interaction
       - run: composer validate --strict
       - run: composer analyse
+      - run: composer test
 
