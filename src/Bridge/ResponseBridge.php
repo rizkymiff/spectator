@@ -30,9 +30,9 @@ final class ResponseBridge
         $cookies = [];
         foreach ($response->getCookies() as $cookie) {
             $cookies[] = new WorkerCookie(
-                $cookie->getName(), $cookie->getValue(), $cookie->getExpiresTimestamp(),
+                $cookie->getPrefixedName(), $cookie->getValue(), $cookie->getExpiresTimestamp(),
                 $cookie->getPath(), $cookie->getDomain(), $cookie->isSecure(),
-                $cookie->isHTTPOnly(), (string) $cookie->getSameSite(),
+                $cookie->isHTTPOnly(), (string) $cookie->getSameSite(), $cookie->isRaw(),
             );
         }
         $body = (string) $response->getBody();
