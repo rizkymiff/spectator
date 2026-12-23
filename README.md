@@ -42,3 +42,5 @@ RoadRunner support is planned for v0.2. FrankenPHP worker mode is provided by Co
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for development setup and pull request guidance. Community expectations are in [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md), and security reports should follow [SECURITY.md](SECURITY.md).
+
+See [CHANGELOG.md](CHANGELOG.md) for notable package changes.

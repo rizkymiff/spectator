@@ -1,0 +1,16 @@
+# Changelog
+
+All notable changes to Spectator are documented here. Entries are grouped by release; changes for the next release go under `Unreleased` until a version is published.
+
+## [Unreleased]
+
+### Added
+
+- Sequential Swoole and OpenSwoole worker runtime for CodeIgniter 4.7+ applications.
+- `spectator:install`, `spectator:start`, `spectator:status`, `spectator:reload`, and `spectator:stop` commands with configurable server settings.
+- Worker request isolation, cleanup, and recycling when request state cannot be safely restored.
+- PHPUnit and PHPStan checks in CI across PHP 8.2–8.4 and lowest/latest compatible CodeIgniter dependencies.
+
+### Fixed
+
+- Fail closed when application code replaces the worker's output capture buffer.
