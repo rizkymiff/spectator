@@ -95,9 +95,7 @@ final class RequestBridge
     {
         $normalized = [];
         foreach ($values as $key => $value) {
-            if (! is_string($key)) {
-                continue;
-            }
+            $key = (string) $key;
             if (is_array($value) || is_int($value) || is_float($value) || is_string($value)) {
                 $normalized[$key] = $value;
             } elseif (is_bool($value)) {
