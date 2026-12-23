@@ -23,6 +23,9 @@ final class StartCommand extends BaseCommand
     {
         try {
             $config = config(\Config\Spectator::class);
+            if (! $config instanceof \Config\Spectator) {
+                throw new RuntimeException('CI4 returned an invalid Spectator config.');
+            }
             $state = RuntimeState::fromOptions($config, ROOTPATH, APPPATH . 'Config/Paths.php', $this->optionString('host'), $this->optionInt('port'), $this->optionInt('workers'), $this->optionInt('max-requests'));
             if (! extension_loaded($state->server)) {
                 throw new RuntimeException('Install ext-' . $state->server . ' before starting Spectator.');

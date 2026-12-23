@@ -44,6 +44,9 @@ final class RequestBridge
         $globals->setGlobalArray('request', $this->normalizeGlobal(array_merge($request->query, $request->post, $request->cookies)));
 
         $config = config(App::class);
+        if (! $config instanceof App) {
+            throw new \RuntimeException('CI4 returned an invalid application config.');
+        }
         $scheme = is_string($server['REQUEST_SCHEME'] ?? null) ? $server['REQUEST_SCHEME'] : 'http';
         $host = is_string($server['HTTP_HOST'] ?? null) ? $server['HTTP_HOST'] : 'localhost';
         $uri = new URI($scheme . '://' . $host . $requestUri);

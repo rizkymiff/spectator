@@ -93,7 +93,7 @@ class WorkerRuntime
             'services' => static function () use ($workerConfig): void { Services::resetForWorkerMode($workerConfig); },
             'events' => static function () use ($workerConfig): void { Events::cleanupForWorkerMode($workerConfig->resetEventListeners); },
             'toolbar' => static function (): void {
-                if (defined('CI_DEBUG') && CI_DEBUG && Services::has('toolbar')) {
+                if (defined('CI_DEBUG') && (bool) constant('CI_DEBUG') && Services::has('toolbar')) {
                     Services::toolbar()->reset();
                 }
             },

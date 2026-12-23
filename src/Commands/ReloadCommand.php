@@ -19,7 +19,11 @@ final class ReloadCommand extends BaseCommand
     public function run(array $params): int
     {
         try {
-            $path = config(\Config\Spectator::class)->pidFile;
+            $config = config(\Config\Spectator::class);
+            if (! $config instanceof \Config\Spectator) {
+                throw new \RuntimeException('CI4 returned an invalid Spectator config.');
+            }
+            $path = $config->pidFile;
             $path = str_starts_with($path, '/') ? $path : ROOTPATH . $path;
             $manager = new ProcessManager();
             $pid = $manager->readPid($path);

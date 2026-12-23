@@ -19,3 +19,4 @@ All notable changes to Spectator are documented here. Entries are grouped by rel
 - Define CI4's `FCPATH` and `SUPPORTPATH` constants in the plain-PHP worker entrypoint so exception rendering works in normal and testing environments.
 - Avoid duplicating a response body when it is identical to output captured from the worker.
 - Build `QUERY_STRING`, `REQUEST_URI`, and the CI4 URI query from each worker request's query values.
+- Keep the PHPStan level 9 analysis job passing with typed CI4 config checks and a runtime-safe debug constant lookup.

@@ -20,7 +20,11 @@ final class StopCommand extends BaseCommand
     {
         try {
             $manager = new ProcessManager();
-            $path = config(\Config\Spectator::class)->pidFile;
+            $config = config(\Config\Spectator::class);
+            if (! $config instanceof \Config\Spectator) {
+                throw new \RuntimeException('CI4 returned an invalid Spectator config.');
+            }
+            $path = $config->pidFile;
             $pid = $manager->readPid(str_starts_with($path, '/') ? $path : ROOTPATH . $path);
             $entryPoint = dirname(__DIR__, 2) . '/bin/spectator-swoole-server.php';
             $stateFile = WRITEPATH . 'spectator/runtime.json';
