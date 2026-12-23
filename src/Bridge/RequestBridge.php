@@ -54,6 +54,8 @@ final class RequestBridge
         $incoming->setGlobal('post', $request->post);
         $incoming->setGlobal('cookie', $request->cookies);
         $incoming->setGlobal('server', $server);
+        Services::override('request', $incoming);
+        Services::override('uri', $uri);
         return $incoming;
     }
 

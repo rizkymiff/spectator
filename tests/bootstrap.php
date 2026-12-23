@@ -18,10 +18,7 @@ if (! function_exists('config')) {
 if (! function_exists('service')) {
     function service(string $name): object
     {
-        if ($name === 'superglobals') {
-            return \CodeIgniter\Config\Services::superglobals();
-        }
-        throw new RuntimeException('No test service is registered for ' . $name . '.');
+        return \CodeIgniter\Config\Services::$name();
     }
 }
 

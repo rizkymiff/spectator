@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace RizkyMiff\Spectator\Tests\Unit;
 
 use CodeIgniter\CodeIgniter;
+use CodeIgniter\Config\Services;
 use CodeIgniter\HTTP\ResponseInterface;
 use Config\WorkerMode;
 use PHPUnit\Framework\TestCase;
@@ -25,6 +26,8 @@ final class WorkerRuntimeTest extends TestCase
 
         self::assertSame('first', $first->body);
         self::assertSame('second', $second->body);
+        self::assertFalse(Services::has('request'));
+        self::assertFalse(Services::has('uri'));
     }
 
     public function testCleanupFailureMarksWorkerDirtyAndKeepsBuiltResponse(): void
