@@ -36,10 +36,13 @@ final class ProcessManager
         return ctype_digit($value) && (int) $value > 0 ? (int) $value : null;
     }
 
-    public function isRunning(int $pid): bool
+    public function isRunning(int $pid, string $entryPoint, string $stateFile): bool
     {
         if (! function_exists('posix_kill')) {
             throw new RuntimeException('The ext-posix extension is required for process lifecycle commands.');
+        }
+        if (! $this->isSpectatorProcess($pid, $entryPoint, $stateFile)) {
+            return false;
         }
         if (@posix_kill($pid, 0)) {
             return true;
@@ -55,16 +58,45 @@ final class ProcessManager
         return posix_kill($pid, $signal);
     }
 
-    public function waitForPidFile(string $pidFile, int $timeoutMs = 5000): ?int
+    public function waitForPidFile(string $pidFile, string $entryPoint, string $stateFile, int $timeoutMs = 5000): ?int
     {
         $deadline = microtime(true) + ($timeoutMs / 1000);
         do {
             $pid = $this->readPid($pidFile);
-            if ($pid !== null && $this->isRunning($pid)) {
+            if ($pid !== null && $this->isRunning($pid, $entryPoint, $stateFile)) {
                 return $pid;
             }
             usleep(50_000);
         } while (microtime(true) < $deadline);
         return null;
+    }
+
+    private function isSpectatorProcess(int $pid, string $entryPoint, string $stateFile): bool
+    {
+        $procFile = '/proc/' . $pid . '/cmdline';
+        if (is_readable($procFile)) {
+            $commandLine = file_get_contents($procFile);
+            if ($commandLine === false) {
+                return false;
+            }
+            $commandLine = str_replace("\0", ' ', trim($commandLine, "\0"));
+        } else {
+            $process = proc_open(
+                ['ps', '-p', (string) $pid, '-o', 'command='],
+                [0 => ['file', '/dev/null', 'r'], 1 => ['pipe', 'w'], 2 => ['file', '/dev/null', 'w']],
+                $pipes,
+            );
+            if (! is_resource($process)) {
+                return false;
+            }
+            $commandLine = stream_get_contents($pipes[1]);
+            fclose($pipes[1]);
+            if (proc_close($process) !== 0 || $commandLine === false) {
+                return false;
+            }
+            $commandLine = trim($commandLine);
+        }
+
+        return str_contains($commandLine, $entryPoint) && str_contains($commandLine, $stateFile);
     }
 }

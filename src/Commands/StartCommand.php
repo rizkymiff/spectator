@@ -33,11 +33,12 @@ final class StartCommand extends BaseCommand
             }
             $stateFile = $directory . DIRECTORY_SEPARATOR . 'runtime.json';
             $state->write($stateFile);
-            $command = [PHP_BINARY, dirname(__DIR__, 2) . '/bin/spectator-swoole-server.php', $stateFile];
+            $entryPoint = dirname(__DIR__, 2) . '/bin/spectator-swoole-server.php';
+            $command = [PHP_BINARY, $entryPoint, $stateFile];
             $manager = new ProcessManager();
             if (CLI::getOption('daemon') !== null) {
                 $manager->spawnDetached($command, ROOTPATH);
-                $pid = $manager->waitForPidFile($state->pidFile);
+                $pid = $manager->waitForPidFile($state->pidFile, $entryPoint, $stateFile);
                 if ($pid === null) {
                     throw new RuntimeException('Spectator server did not start before the timeout.');
                 }

@@ -23,7 +23,9 @@ final class StatusCommand extends BaseCommand
             $path = str_starts_with($path, '/') ? $path : ROOTPATH . $path;
             $manager = new ProcessManager();
             $pid = $manager->readPid($path);
-            if ($pid !== null && $manager->isRunning($pid)) {
+            $entryPoint = dirname(__DIR__, 2) . '/bin/spectator-swoole-server.php';
+            $stateFile = WRITEPATH . 'spectator/runtime.json';
+            if ($pid !== null && $manager->isRunning($pid, $entryPoint, $stateFile)) {
                 CLI::write('Spectator is running with pid ' . $pid . '.');
                 return 0;
             }

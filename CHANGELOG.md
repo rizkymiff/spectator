@@ -14,3 +14,4 @@ All notable changes to Spectator are documented here. Entries are grouped by rel
 ### Fixed
 
 - Fail closed when application code replaces the worker's output capture buffer.
+- Check a process's server entrypoint and runtime-state path before treating its PID as Spectator or sending lifecycle signals.

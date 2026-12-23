@@ -28,3 +28,7 @@ if (! function_exists('service')) {
 if (! defined('COMPOSER_PATH')) {
     define('COMPOSER_PATH', dirname(__DIR__) . '/composer.json');
 }
+
+if (! defined('CI_DEBUG')) {
+    define('CI_DEBUG', false);
+}
