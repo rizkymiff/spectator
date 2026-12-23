@@ -21,7 +21,7 @@ final class SwooleDriver implements DriverInterface
     public function start(): int
     {
         $serverClass = $this->state->server === 'openswoole' ? 'OpenSwoole\\Http\\Server' : 'Swoole\\Http\\Server';
-        if (! class_exists($serverClass)) {
+        if ($this->serverFactory === null && ! class_exists($serverClass)) {
             throw new RuntimeException('Missing server extension. Install ext-' . $this->state->server . '.');
         }
         if ($this->serverFactory !== null) {
@@ -61,13 +61,12 @@ final class SwooleDriver implements DriverInterface
                 $handlers[$workerId] = new SwooleRequestHandler(new WorkerRuntime($app), new RequestMapper(), new ResponseWriter());
             } catch (Throwable $e) {
                 log_message('critical', 'Spectator worker boot failed: {message}', ['message' => $e->getMessage()]);
-                if (method_exists($server, 'stop')) {
-                    $server->stop((int) ($server->worker_id ?? 0), true);
-                }
+                $this->recycleWorker($server, $workerId, 'worker boot failure');
             }
         }]);
         $this->invokeServer($server, 'on', ['Request', function (object $request, object $response) use ($server, &$handlers): void {
-            $workerId = (int) ($server->worker_id ?? 0);
+            $rawWorkerId = $server->worker_id ?? null;
+            $workerId = is_int($rawWorkerId) ? $rawWorkerId : null;
             $handler = $handlers[$workerId] ?? null;
             if (! $handler instanceof SwooleRequestHandler) {
                 if (is_callable([$response, 'status']) && is_callable([$response, 'end'])) {
@@ -82,20 +81,43 @@ final class SwooleDriver implements DriverInterface
                 $raw[$key] = is_array($value) ? $value : [];
             }
             $body = method_exists($request, 'rawContent') ? $request->rawContent() : '';
-            $handler->handle($raw, is_string($body) ? $body : '', new NativeResponseAdapter($response), function () use ($server): void {
-                if (is_callable([$server, 'stop']) && isset($server->worker_id)) {
-                    call_user_func([$server, 'stop'], (int) $server->worker_id, true);
-                    return;
-                }
-                log_message('critical', 'Unable to recycle dirty Spectator worker; reloading server as last resort.');
-                if (is_callable([$server, 'reload'])) {
-                    call_user_func([$server, 'reload']);
-                } elseif (is_callable([$server, 'shutdown'])) {
-                    call_user_func([$server, 'shutdown']);
-                }
+            $handler->handle($raw, is_string($body) ? $body : '', new NativeResponseAdapter($response), function () use ($server, $workerId): void {
+                $this->recycleWorker($server, $workerId, 'dirty request');
             });
         }]);
         return $this->invokeServer($server, 'start') === false ? 1 : 0;
+    }
+
+    private function recycleWorker(object $server, ?int $workerId, string $reason): void
+    {
+        if ($workerId !== null && is_callable([$server, 'stop'])) {
+            try {
+                if (call_user_func([$server, 'stop'], $workerId, true) !== false) {
+                    return;
+                }
+                throw new RuntimeException('stop() returned false.');
+            } catch (Throwable $e) {
+                log_message('critical', 'Spectator worker stop failed during {reason}: {message}', ['reason' => $reason, 'message' => $e->getMessage()]);
+            }
+        } else {
+            log_message('critical', 'Spectator worker stop unavailable during {reason}; trying server fallback.', ['reason' => $reason]);
+        }
+
+        foreach (['reload', 'shutdown'] as $method) {
+            if (! is_callable([$server, $method])) {
+                continue;
+            }
+            try {
+                if (call_user_func([$server, $method]) !== false) {
+                    return;
+                }
+                throw new RuntimeException($method . '() returned false.');
+            } catch (Throwable $e) {
+                log_message('critical', 'Spectator server {method} fallback failed during {reason}: {message}', ['method' => $method, 'reason' => $reason, 'message' => $e->getMessage()]);
+            }
+        }
+
+        log_message('critical', 'Unable to recycle Spectator worker during {reason}.', ['reason' => $reason]);
     }
 
     /** @param list<mixed> $arguments */

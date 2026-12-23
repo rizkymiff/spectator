@@ -22,3 +22,4 @@ All notable changes to Spectator are documented here. Entries are grouped by rel
 - Keep the PHPStan level 9 analysis job passing with typed CI4 config checks and a runtime-safe debug constant lookup.
 - Add CI4 feature, command lifecycle, and real OpenSwoole integration coverage for worker state isolation and recycling.
 - Preserve CI4 cookie prefixes and raw-cookie behavior through the response bridge.
+- Fall back to server reload or shutdown when per-worker stop throws during recycling or boot failure.
