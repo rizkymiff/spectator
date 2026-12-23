@@ -12,6 +12,20 @@ use RizkyMiff\Spectator\Bridge\ResponseBridge;
 
 final class ResponseBridgeTest extends TestCase
 {
+    public function testDoesNotDuplicateBodyWhenItMatchesCapturedOutput(): void
+    {
+        $response = $this->createMock(ResponseInterface::class);
+        $response->method('headers')->willReturn([]);
+        $response->method('getCookies')->willReturn([]);
+        $response->method('getStatusCode')->willReturn(500);
+        $response->method('getReasonPhrase')->willReturn('Internal Server Error');
+        $response->method('getBody')->willReturn('{"title":"Server Error"}');
+
+        $worker = (new ResponseBridge())->build($response, '{"title":"Server Error"}');
+
+        self::assertSame('{"title":"Server Error"}', $worker->body);
+    }
+
     public function testCopiesResponseMetadataCookiesAndBinaryBody(): void
     {
         $header = $this->createMock(Header::class);

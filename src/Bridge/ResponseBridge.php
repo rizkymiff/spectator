@@ -35,12 +35,17 @@ final class ResponseBridge
                 $cookie->isHTTPOnly(), (string) $cookie->getSameSite(),
             );
         }
+        $body = (string) $response->getBody();
+        if ($capturedOutput !== '' && $capturedOutput !== $body) {
+            $body = $capturedOutput . $body;
+        }
+
         return new WorkerResponse(
             $response->getStatusCode(),
             $response->getReasonPhrase(),
             $headers,
             $cookies,
-            $capturedOutput . (string) $response->getBody(),
+            $body,
         );
     }
 }
