@@ -33,7 +33,10 @@ CI runs these checks across PHP 8.2, 8.3, and 8.4, with the lowest and latest co
 - Preserve the sequential worker model and request isolation guarantees described in the README.
 - Avoid adding dependencies when PHP or existing dependencies provide a suitable solution.
 - Update the README or other user-facing documentation when behavior or commands change.
-- Use a descriptive branch name and commit subject. No specific commit format or sign-off is required.
+- Use a concise, imperative commit subject that says what the change does. Add context in the commit body when the reason is not clear from the subject.
+- Keep each commit focused on one logical change. Optional prefixes such as `fix:` or `docs:` are welcome, but Conventional Commits formatting is not required.
+- Example subjects: `fix: preserve query parameter keys` and `docs: explain local test setup`.
+- Do not include unrelated external profile references in commit messages. No sign-off is required.
 - Do not include credentials, customer data, or other sensitive information in commits or issues.
 
 ## Pull requests
