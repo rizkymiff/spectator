@@ -5,6 +5,7 @@ declare(strict_types=1);
 use CodeIgniter\Boot;
 use Config\Paths;
 use RizkyMiff\Spectator\CLI\RuntimeState;
+use RizkyMiff\Spectator\CLI\ServerPaths;
 use RizkyMiff\Spectator\Driver\Swoole\SwooleDriver;
 
 if (! isset($argv[1])) {
@@ -17,6 +18,7 @@ try {
     require $state->projectRoot . '/vendor/autoload.php';
     require $state->pathsFile;
     $paths = new Paths();
+    ServerPaths::define($paths->appDirectory, $paths->testsDirectory);
     require $paths->systemDirectory . '/Boot.php';
     $boot = static fn () => Boot::bootWorker($paths);
     exit((new SwooleDriver($state, $boot))->start());

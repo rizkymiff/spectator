@@ -16,3 +16,4 @@ All notable changes to Spectator are documented here. Entries are grouped by rel
 - Fail closed when application code replaces the worker's output capture buffer.
 - Check a process's server entrypoint and runtime-state path before treating its PID as Spectator or sending lifecycle signals.
 - Override CI4's shared `request` and `uri` services with the worker request objects so service consumers receive the original body and headers.
+- Define CI4's `FCPATH` and `SUPPORTPATH` constants in the plain-PHP worker entrypoint so exception rendering works in normal and testing environments.
