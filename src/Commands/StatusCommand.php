@@ -1,0 +1,40 @@
+<?php
+
+declare(strict_types=1);
+
+namespace RizkyMiff\Spectator\Commands;
+
+use CodeIgniter\CLI\BaseCommand;
+use CodeIgniter\CLI\CLI;
+use RizkyMiff\Spectator\CLI\ProcessManager;
+use Throwable;
+
+/** @internal */
+final class StatusCommand extends BaseCommand
+{
+    protected $group = 'Spectator';
+    protected $name = 'spectator:status';
+    protected $description = 'Show Spectator server status.';
+
+    public function run(array $params): int
+    {
+        try {
+            $path = config(\Config\Spectator::class)->pidFile;
+            $path = str_starts_with($path, '/') ? $path : ROOTPATH . $path;
+            $manager = new ProcessManager();
+            $pid = $manager->readPid($path);
+            if ($pid !== null && $manager->isRunning($pid)) {
+                CLI::write('Spectator is running with pid ' . $pid . '.');
+                return 0;
+            }
+            if (is_file($path)) {
+                @unlink($path);
+            }
+            CLI::write('Spectator is not running.');
+            return 0;
+        } catch (Throwable $e) {
+            CLI::error($e->getMessage());
+            return 1;
+        }
+    }
+}

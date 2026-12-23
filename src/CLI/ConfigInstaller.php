@@ -1,0 +1,31 @@
+<?php
+
+declare(strict_types=1);
+
+namespace RizkyMiff\Spectator\CLI;
+
+use InvalidArgumentException;
+use RuntimeException;
+
+/** @internal */
+final class ConfigInstaller
+{
+    public function install(string $server, string $path, bool $force = false): bool
+    {
+        if (! in_array($server, ['swoole', 'openswoole'], true)) {
+            throw new InvalidArgumentException($server === 'roadrunner' ? 'RoadRunner support is planned for v0.2.' : 'Server must be swoole or openswoole.');
+        }
+        if (is_file($path) && ! $force) {
+            return false;
+        }
+        $directory = dirname($path);
+        if (! is_dir($directory) && ! mkdir($directory, 0775, true) && ! is_dir($directory)) {
+            throw new RuntimeException('Unable to create app config directory.');
+        }
+        $content = "<?php\n\ndeclare(strict_types=1);\n\nnamespace Config;\n\nuse RizkyMiff\\Spectator\\Config\\Spectator as BaseSpectator;\n\nclass Spectator extends BaseSpectator\n{\n    public string \$server = '" . $server . "';\n}\n";
+        if (file_put_contents($path, $content, LOCK_EX) === false) {
+            throw new RuntimeException('Unable to write app/Config/Spectator.php.');
+        }
+        return true;
+    }
+}
