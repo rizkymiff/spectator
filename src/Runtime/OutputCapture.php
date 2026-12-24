@@ -41,6 +41,21 @@ final class OutputCapture
         }
 
         if ($this->popped) {
+            // CI4's production pre_system listener replaces every buffer
+            // with one pass-through closure after flushing the capture.
+            if (ob_get_level() === $this->baseline + 1) {
+                $status = ob_get_status();
+                if (($status['name'] ?? null) === 'Closure::__invoke'
+                    && ((($status['flags'] ?? 0) & PHP_OUTPUT_HANDLER_REMOVABLE) !== 0)) {
+                    $replacementOutput = @ob_get_clean();
+                    if ($replacementOutput !== false && ob_get_level() === $this->baseline) {
+                        $this->contents .= $replacementOutput;
+                        $this->restored = true;
+                        return $this->contents;
+                    }
+                }
+            }
+
             while (ob_get_level() > $this->baseline) {
                 $status = ob_get_status();
                 if ((($status['flags'] ?? 0) & PHP_OUTPUT_HANDLER_REMOVABLE) === 0) {

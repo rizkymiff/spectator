@@ -39,6 +39,26 @@ final class OutputCaptureTest extends TestCase
         self::assertSame($baseline, ob_get_level());
     }
 
+    public function testCiDefaultPreSystemBufferResetDoesNotMarkCaptureDirty(): void
+    {
+        $baseline = ob_get_level();
+        $capture = new OutputCapture();
+        $capture->start();
+        echo 'before';
+
+        // This is the output-buffer reset performed by CI4's default
+        // Config\\Events.php pre_system listener outside testing.
+        while (ob_get_level() > $baseline) {
+            ob_end_flush();
+        }
+        ob_start(static fn ($buffer) => $buffer);
+        echo 'after';
+
+        self::assertSame('beforeafter', $capture->drain());
+        self::assertSame($baseline, ob_get_level());
+        self::assertTrue($capture->restored());
+    }
+
     public function testDrainIsIdempotentAfterSuccessfulRestore(): void
     {
         $capture = new OutputCapture();
