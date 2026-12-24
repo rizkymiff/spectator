@@ -78,6 +78,6 @@ final class NativeResponseAdapter implements ResponseAdapter
             throw new RuntimeException('Swoole response object does not support ' . $method . '.');
         }
 
-        return call_user_func_array([$this->response, $method], $arguments);
+        return $this->response->$method(...$arguments);
     }
 }

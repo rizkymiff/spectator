@@ -129,7 +129,22 @@ class WorkerRuntime
                 Services::resetForWorkerMode($workerConfig);
             },
             'events' => static function () use ($workerConfig): void {
-                Events::cleanupForWorkerMode($workerConfig->resetEventListeners);
+                $config = get_object_vars($workerConfig);
+                $listeners = $config['resetEventListeners'] ?? [];
+                if (! is_array($listeners) || $listeners === []) {
+                    Events::cleanupForWorkerMode();
+
+                    return;
+                }
+
+                // CI4 4.7.1+ accepts extra event names; 4.7.0 has no parameter.
+                $cleanup = new \ReflectionMethod(Events::class, 'cleanupForWorkerMode');
+                if ($cleanup->getNumberOfParameters() === 0) {
+                    Events::cleanupForWorkerMode();
+
+                    return;
+                }
+                $cleanup->invoke(null, $listeners);
             },
             'toolbar' => static function (): void {
                 if (defined('CI_DEBUG') && (bool) constant('CI_DEBUG') && Services::has('toolbar')) {
