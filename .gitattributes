@@ -1,0 +1,8 @@
+/tests export-ignore
+/.github export-ignore
+/.phpunit.cache export-ignore
+/.gitignore export-ignore
+/vendor export-ignore
+/phpstan.neon export-ignore
+/phpunit.xml.dist export-ignore
+/composer.lock export-ignore
