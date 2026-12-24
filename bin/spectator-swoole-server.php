@@ -2,11 +2,7 @@
 
 declare(strict_types=1);
 
-use CodeIgniter\Boot;
-use Config\Paths;
-use RizkyMiff\Spectator\CLI\RuntimeState;
-use RizkyMiff\Spectator\CLI\ServerPaths;
-use RizkyMiff\Spectator\Driver\Swoole\SwooleRunner;
+use RizkyMiff\Spectator\Runtime\SpectatorRuntime;
 
 if (! isset($argv[1])) {
     fwrite(STDERR, "Usage: spectator-swoole-server.php <runtime-state.json>\n");
@@ -27,13 +23,8 @@ try {
         throw new RuntimeException('Application Composer autoloader was not found.');
     }
     require $autoload;
-    $state = RuntimeState::fromFile($argv[1]);
-    require $state->pathsFile;
-    $paths = new Paths();
-    ServerPaths::define($paths->appDirectory, $paths->testsDirectory);
-    require $paths->systemDirectory . '/Boot.php';
-    $boot = static fn () => Boot::bootWorker($paths);
-    exit((new SwooleRunner($state, $boot))->run());
+    $runtime = SpectatorRuntime::fromStateFile($argv[1]);
+    exit($runtime->getRunner()->run());
 } catch (Throwable $e) {
     fwrite(STDERR, 'Spectator server startup failed: ' . $e->getMessage() . PHP_EOL);
     exit(1);
