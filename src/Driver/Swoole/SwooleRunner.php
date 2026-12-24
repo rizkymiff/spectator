@@ -7,23 +7,26 @@ namespace RizkyMiff\Spectator\Driver\Swoole;
 use Closure;
 use CodeIgniter\CodeIgniter;
 use RizkyMiff\Spectator\CLI\RuntimeState;
-use RizkyMiff\Spectator\Driver\DriverInterface;
+use RizkyMiff\Spectator\Runtime\RunnerInterface;
 use RizkyMiff\Spectator\Runtime\WorkerRuntime;
 use RuntimeException;
 use Throwable;
 
 /** @internal */
-final class SwooleDriver implements DriverInterface
+final class SwooleRunner implements RunnerInterface
 {
-    /** @param Closure(string, string, int): object|null $serverFactory */
+    /**
+     * @param Closure(): mixed                            $application
+     * @param Closure(string, string, int): object|null   $serverFactory
+     */
     public function __construct(
         private RuntimeState $state,
-        private Closure $boot,
+        private Closure $application,
         private ?Closure $serverFactory = null,
     ) {
     }
 
-    public function start(): int
+    public function run(): int
     {
         /** @var class-string $serverClass */
         $serverClass = $this->state->server === 'openswoole' ? 'OpenSwoole\\Http\\Server' : 'Swoole\\Http\\Server';
@@ -74,7 +77,7 @@ final class SwooleDriver implements DriverInterface
             'on',
             ['WorkerStart', function (object $server, int $workerId) use (&$handlers): void {
                 try {
-                    $app = ($this->boot)();
+                    $app = ($this->application)();
                     if (! $app instanceof CodeIgniter) {
                         throw new RuntimeException('Worker boot callback must return CodeIgniter.');
                     }

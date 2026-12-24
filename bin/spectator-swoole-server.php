@@ -6,7 +6,7 @@ use CodeIgniter\Boot;
 use Config\Paths;
 use RizkyMiff\Spectator\CLI\RuntimeState;
 use RizkyMiff\Spectator\CLI\ServerPaths;
-use RizkyMiff\Spectator\Driver\Swoole\SwooleDriver;
+use RizkyMiff\Spectator\Driver\Swoole\SwooleRunner;
 
 if (! isset($argv[1])) {
     fwrite(STDERR, "Usage: spectator-swoole-server.php <runtime-state.json>\n");
@@ -33,7 +33,7 @@ try {
     ServerPaths::define($paths->appDirectory, $paths->testsDirectory);
     require $paths->systemDirectory . '/Boot.php';
     $boot = static fn () => Boot::bootWorker($paths);
-    exit((new SwooleDriver($state, $boot))->start());
+    exit((new SwooleRunner($state, $boot))->run());
 } catch (Throwable $e) {
     fwrite(STDERR, 'Spectator server startup failed: ' . $e->getMessage() . PHP_EOL);
     exit(1);

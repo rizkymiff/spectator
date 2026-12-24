@@ -7,10 +7,10 @@ namespace RizkyMiff\Spectator\Tests\Unit;
 use CodeIgniter\CodeIgniter;
 use PHPUnit\Framework\TestCase;
 use RizkyMiff\Spectator\CLI\RuntimeState;
-use RizkyMiff\Spectator\Driver\Swoole\SwooleDriver;
+use RizkyMiff\Spectator\Driver\Swoole\SwooleRunner;
 use RuntimeException;
 
-final class SwooleDriverTest extends TestCase
+final class SwooleRunnerTest extends TestCase
 {
     public function testInjectedServerFactoryRunsAndConfiguresServer(): void
     {
@@ -25,12 +25,32 @@ final class SwooleDriverTest extends TestCase
             '/tmp',
             '/tmp/Paths.php',
         );
-        $driver = new SwooleDriver($state, static fn () => null, static fn () => $server);
+        $runner = new SwooleRunner($state, static fn () => null, static fn () => $server);
 
-        self::assertSame(0, $driver->start());
+        self::assertSame(0, $runner->run());
         self::assertSame(['enable_coroutine' => false, 'worker_num' => 3, 'max_request' => 10], $server->settings);
         self::assertArrayHasKey('WorkerStart', $server->callbacks);
         self::assertArrayHasKey('Request', $server->callbacks);
+    }
+
+    public function testWorkerBootRejectsNonCodeIgniterApplication(): void
+    {
+        $server = new ThrowingStopSwooleServer();
+        $state = new RuntimeState(
+            'swoole',
+            '127.0.0.1',
+            8080,
+            1,
+            10,
+            sys_get_temp_dir() . '/spectator-driver.pid',
+            '/tmp',
+            '/tmp/Paths.php',
+        );
+        $runner = new SwooleRunner($state, static fn (): mixed => null, static fn () => $server);
+        $runner->run();
+        ($server->callbacks['WorkerStart'])($server, 4);
+
+        self::assertSame([[4, true]], $server->stoppedWorkers);
     }
 
     public function testWorkerBootFailureFallsBackWhenStopThrows(): void
@@ -46,14 +66,14 @@ final class SwooleDriverTest extends TestCase
             '/tmp',
             '/tmp/Paths.php',
         );
-        $driver = new SwooleDriver(
+        $runner = new SwooleRunner(
             $state,
             static function (): void {
                 throw new RuntimeException('boot failed');
             },
             static fn () => $server,
         );
-        $driver->start();
+        $runner->run();
 
         ($server->callbacks['WorkerStart'])($server, 4);
 
@@ -79,8 +99,8 @@ final class SwooleDriverTest extends TestCase
             '/tmp',
             '/tmp/Paths.php',
         );
-        $driver = new SwooleDriver($state, static fn () => $app, static fn () => $server);
-        $driver->start();
+        $runner = new SwooleRunner($state, static fn () => $app, static fn () => $server);
+        $runner->run();
         ($server->callbacks['WorkerStart'])($server, 4);
         ($server->callbacks['Request'])(new FakeSwooleRequest(), new FakeSwooleResponse());
 
@@ -102,14 +122,14 @@ final class SwooleDriverTest extends TestCase
             '/tmp',
             '/tmp/Paths.php',
         );
-        $driver = new SwooleDriver(
+        $runner = new SwooleRunner(
             $state,
             static function (): void {
                 throw new RuntimeException('boot failed');
             },
             static fn () => $server,
         );
-        $driver->start();
+        $runner->run();
         ($server->callbacks['WorkerStart'])($server, 4);
 
         self::assertSame(1, $server->reloadCalls);
