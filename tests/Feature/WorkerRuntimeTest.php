@@ -42,7 +42,7 @@ final class WorkerRuntimeTest extends FeatureTestCase
         self::assertNotSame('', $response->body);
     }
 
-    public function testClosesActiveSessionBeforeNextRequest(): void
+    public function testClosesActiveSessionAfterRequest(): void
     {
         $runtime = new WorkerRuntime($this->app);
 
@@ -57,5 +57,4 @@ final class WorkerRuntimeTest extends FeatureTestCase
         self::assertSame('open', $runtime->handle(new WorkerRequest('GET', '/uncommitted-transaction'))->body);
         self::assertSame('0', $runtime->handle(new WorkerRequest('GET', '/inspect-transaction'))->body);
     }
-
 }

@@ -33,8 +33,9 @@ $routes->get('inspect', static function () {
     ]);
 });
 $routes->get('leaky-session', static function () {
-    service('session');
-    session_save_path(WRITEPATH . 'session');
+    $session = service('session');
+    $session->start();
+    // CI4 skips the native session start in the testing environment.
     session_start();
     $_SESSION['spectator-session-probe'] = 'uncommitted';
     return service('response')->setBody(session_status() === PHP_SESSION_ACTIVE ? 'active' : 'inactive');
