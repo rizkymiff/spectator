@@ -95,43 +95,15 @@ final class SwooleDriver implements DriverInterface
             }],
         );
 
-        $this->invokeServer($server, 'on', ['Request', $this->requestCallback($server, $handlers)]);
+        $recycleWorker = function (?int $workerId, string $reason) use ($server): void {
+            $this->recycleWorker($server, $workerId, $reason);
+        };
+
+        /** @var Closure(object, object): void $requestCallback */
+        $requestCallback = require __DIR__ . '/request-callback.php';
+        $this->invokeServer($server, 'on', ['Request', $requestCallback]);
 
         return $this->invokeServer($server, 'start') === false ? 1 : 0;
-    }
-
-    /** @param array<int, SwooleRequestHandler> $handlers */
-    private function requestCallback(object $server, array &$handlers): Closure
-    {
-        return function (object $request, object $response) use ($server, &$handlers): void {
-            $rawWorkerId = $server->worker_id ?? null;
-            $workerId = is_int($rawWorkerId) ? $rawWorkerId : null;
-            $handler = $handlers[$workerId] ?? null;
-            if (! $handler instanceof SwooleRequestHandler) {
-                if (is_callable([$response, 'status']) && is_callable([$response, 'end'])) {
-                    call_user_func([$response, 'status'], 503);
-                    call_user_func([$response, 'end'], 'Worker unavailable');
-                }
-
-                return;
-            }
-
-            $raw = [];
-            foreach (['server', 'header', 'get', 'post', 'cookie', 'files'] as $key) {
-                $value = $request->{$key} ?? [];
-                $raw[$key] = is_array($value) ? $value : [];
-            }
-            $body = method_exists($request, 'rawContent') ? $request->rawContent() : '';
-
-            $handler->handle(
-                $raw,
-                is_string($body) ? $body : '',
-                new NativeResponseAdapter($response),
-                function () use ($server, $workerId): void {
-                    $this->recycleWorker($server, $workerId, 'dirty request');
-                },
-            );
-        };
     }
 
     private function recycleWorker(object $server, ?int $workerId, string $reason): void
