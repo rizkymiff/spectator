@@ -92,27 +92,37 @@ final readonly class RuntimeState
             throw new RuntimeException('Invalid Spectator runtime state.');
         }
 
-        foreach (['server', 'host', 'pidFile', 'projectRoot', 'pathsFile'] as $key) {
-            if (! is_string($state[$key] ?? null)) {
-                throw new RuntimeException('Invalid Spectator runtime state field: ' . $key);
-            }
+        $server = $state['server'] ?? null;
+        $host = $state['host'] ?? null;
+        $pidFile = $state['pidFile'] ?? null;
+        $projectRoot = $state['projectRoot'] ?? null;
+        $pathsFile = $state['pathsFile'] ?? null;
+        if (
+            ! is_string($server)
+            || ! is_string($host)
+            || ! is_string($pidFile)
+            || ! is_string($projectRoot)
+            || ! is_string($pathsFile)
+        ) {
+            throw new RuntimeException('Invalid Spectator runtime state.');
         }
 
-        foreach (['port', 'workers', 'maxRequests'] as $key) {
-            if (! is_int($state[$key] ?? null)) {
-                throw new RuntimeException('Invalid Spectator runtime state field: ' . $key);
-            }
+        $port = $state['port'] ?? null;
+        $workers = $state['workers'] ?? null;
+        $maxRequests = $state['maxRequests'] ?? null;
+        if (! is_int($port) || ! is_int($workers) || ! is_int($maxRequests)) {
+            throw new RuntimeException('Invalid Spectator runtime state.');
         }
 
         return new self(
-            $state['server'],
-            $state['host'],
-            $state['port'],
-            $state['workers'],
-            $state['maxRequests'],
-            $state['pidFile'],
-            $state['projectRoot'],
-            $state['pathsFile'],
+            $server,
+            $host,
+            $port,
+            $workers,
+            $maxRequests,
+            $pidFile,
+            $projectRoot,
+            $pathsFile,
         );
     }
 }

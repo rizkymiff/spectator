@@ -144,7 +144,12 @@ final class RequestMapper
         }
 
         $normalized = ['name' => [], 'type' => [], 'tmp_name' => [], 'error' => [], 'size' => []];
-        foreach ($fields['name'] as $key => $_) {
+        $nameValues = $fields['name'];
+        if (! is_array($nameValues)) {
+            return null;
+        }
+
+        foreach ($nameValues as $key => $_) {
             $children = [];
             foreach ($names as $field) {
                 $values = $fields[$field];

@@ -6,6 +6,7 @@ namespace RizkyMiff\Spectator\Tests\Unit;
 
 use CodeIgniter\CodeIgniter;
 use CodeIgniter\Config\Services;
+use CodeIgniter\Events\Events;
 use CodeIgniter\HTTP\ResponseInterface;
 use Config\WorkerMode;
 use PHPUnit\Framework\TestCase;
@@ -77,6 +78,31 @@ final class WorkerRuntimeTest extends TestCase
 
         self::assertSame('reconnect failed', $response->body);
         self::assertContains('gc', $runtime->completedSteps);
+    }
+
+    public function testResetsConfiguredEventListenersBetweenRequests(): void
+    {
+        $cleanup = new \ReflectionMethod(Events::class, 'cleanupForWorkerMode');
+        if ($cleanup->getNumberOfParameters() === 0) {
+            self::markTestSkipped('CodeIgniter 4.7.0 has no resetEventListeners support.');
+        }
+
+        $called = false;
+        Events::on('spectator-test-reset', static function () use (&$called): void {
+            $called = true;
+        });
+        $config = new WorkerMode();
+        $config->resetEventListeners = ['spectator-test-reset'];
+
+        try {
+            $runtime = new TestWorkerRuntime($this->createAppMock([$this->createResponse('ok')]), $config);
+            $runtime->handle(new WorkerRequest('GET', '/reset-events'));
+            Events::trigger('spectator-test-reset');
+        } finally {
+            Events::removeAllListeners('spectator-test-reset');
+        }
+
+        self::assertFalse($called);
     }
 
     /** @param list<ResponseInterface> $responses */

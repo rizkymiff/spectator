@@ -25,6 +25,7 @@ final class SwooleDriver implements DriverInterface
 
     public function start(): int
     {
+        /** @var class-string $serverClass */
         $serverClass = $this->state->server === 'openswoole' ? 'OpenSwoole\\Http\\Server' : 'Swoole\\Http\\Server';
 
         if ($this->serverFactory === null && ! class_exists($serverClass)) {
@@ -160,7 +161,7 @@ final class SwooleDriver implements DriverInterface
             }
 
             try {
-                if (call_user_func([$server, $method]) !== false) {
+                if ($server->$method() !== false) {
                     return;
                 }
                 throw new RuntimeException($method . '() returned false.');
@@ -182,6 +183,6 @@ final class SwooleDriver implements DriverInterface
         if (! is_callable([$server, $method])) {
             throw new RuntimeException('Swoole server does not support ' . $method . '.');
         }
-        return call_user_func_array([$server, $method], $arguments);
+        return $server->$method(...$arguments);
     }
 }
