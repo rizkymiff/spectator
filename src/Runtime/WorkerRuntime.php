@@ -49,7 +49,11 @@ class WorkerRuntime
                 $response = $responseBridge->build($result, $capture->drain());
             } catch (Throwable $renderError) {
                 $errors[] = 'exception-handler: ' . $renderError->getMessage();
-                log_message('error', 'Spectator exception rendering failed: {message}', ['message' => $renderError->getMessage()]);
+                log_message(
+                    'error',
+                    'Spectator exception rendering failed: {message}',
+                    ['message' => $renderError->getMessage()],
+                );
             }
         } finally {
             foreach ($this->cleanupSteps($bridge, $capture) as $step => $cleanup) {
@@ -57,7 +61,11 @@ class WorkerRuntime
                     $cleanup();
                 } catch (Throwable $e) {
                     $errors[] = $step . ': ' . $e->getMessage();
-                    log_message('error', 'Spectator cleanup step {step} failed: {message}', ['step' => $step, 'message' => $e->getMessage()]);
+                    log_message(
+                        'error',
+                        'Spectator cleanup step {step} failed: {message}',
+                        ['step' => $step, 'message' => $e->getMessage()],
+                    );
                 }
             }
             if (! $capture->restored()) {
@@ -92,17 +100,29 @@ class WorkerRuntime
     {
         $workerConfig = $this->workerConfig;
         return [
-            'drain' => static function () use ($capture): void { $capture->drain(); },
-            'superglobals' => static function () use ($bridge): void { $bridge->restore(); },
+            'drain' => static function () use ($capture): void {
+                $capture->drain();
+            },
+            'superglobals' => static function () use ($bridge): void {
+                $bridge->restore();
+            },
             'session' => static function (): void {
                 if (session_status() === PHP_SESSION_ACTIVE) {
                     session_write_close();
                 }
             },
-            'database' => static function (): void { DatabaseConfig::cleanupForWorkerMode(); },
-            'factories' => static function (): void { Factories::reset(); },
-            'services' => static function () use ($workerConfig): void { Services::resetForWorkerMode($workerConfig); },
-            'events' => static function () use ($workerConfig): void { Events::cleanupForWorkerMode($workerConfig->resetEventListeners); },
+            'database' => static function (): void {
+                DatabaseConfig::cleanupForWorkerMode();
+            },
+            'factories' => static function (): void {
+                Factories::reset();
+            },
+            'services' => static function () use ($workerConfig): void {
+                Services::resetForWorkerMode($workerConfig);
+            },
+            'events' => static function () use ($workerConfig): void {
+                Events::cleanupForWorkerMode($workerConfig->resetEventListeners);
+            },
             'toolbar' => static function (): void {
                 if (defined('CI_DEBUG') && (bool) constant('CI_DEBUG') && Services::has('toolbar')) {
                     Services::toolbar()->reset();

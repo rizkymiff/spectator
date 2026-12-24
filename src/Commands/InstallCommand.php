@@ -23,7 +23,10 @@ final class InstallCommand extends BaseCommand
             $server = (string) (CLI::getOption('server') ?? 'swoole');
             $force = CLI::getOption('force') !== null;
             $installed = (new ConfigInstaller())->install($server, APPPATH . 'Config/Spectator.php', $force);
-            CLI::write($installed ? 'Spectator config installed.' : 'Spectator config already exists; use --force to replace it.');
+            $message = $installed
+                ? 'Spectator config installed.'
+                : 'Spectator config already exists; use --force to replace it.';
+            CLI::write($message);
             return 0;
         } catch (Throwable $e) {
             CLI::error($e->getMessage());

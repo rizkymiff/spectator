@@ -22,24 +22,46 @@ final readonly class RuntimeState
         public string $pathsFile,
     ) {
         if (! in_array($server, ['swoole', 'openswoole'], true)) {
-            throw new InvalidArgumentException($server === 'roadrunner' ? 'RoadRunner support is planned for v0.2.' : 'Server must be swoole or openswoole.');
+            $message = $server === 'roadrunner'
+                ? 'RoadRunner support is planned for v0.2.'
+                : 'Server must be swoole or openswoole.';
+
+            throw new InvalidArgumentException($message);
         }
         if ($host === '' || $pidFile === '' || $projectRoot === '' || $pathsFile === '') {
             throw new InvalidArgumentException('Host, pidFile, projectRoot, and pathsFile must be non-empty.');
         }
         if ($port < 1 || $port > 65535 || $workers < 1 || $maxRequests < 1) {
-            throw new InvalidArgumentException('Port must be 1..65535 and worker/maxRequests values must be at least 1.');
+            throw new InvalidArgumentException(
+                'Port must be 1..65535 and worker/maxRequests values must be at least 1.',
+            );
         }
     }
 
-    public static function fromOptions(Spectator $config, string $projectRoot, string $pathsFile, ?string $host = null, ?int $port = null, ?int $workers = null, ?int $maxRequests = null): self
-    {
+    public static function fromOptions(
+        Spectator $config,
+        string $projectRoot,
+        string $pathsFile,
+        ?string $host = null,
+        ?int $port = null,
+        ?int $workers = null,
+        ?int $maxRequests = null,
+    ): self {
         $root = rtrim($projectRoot, DIRECTORY_SEPARATOR);
         $pid = $config->pidFile;
         if (! str_starts_with($pid, DIRECTORY_SEPARATOR)) {
             $pid = $root . DIRECTORY_SEPARATOR . $pid;
         }
-        return new self($config->server, $host ?? $config->host, $port ?? $config->port, $workers ?? $config->workers, $maxRequests ?? $config->maxRequests, $pid, $root, $pathsFile);
+        return new self(
+            $config->server,
+            $host ?? $config->host,
+            $port ?? $config->port,
+            $workers ?? $config->workers,
+            $maxRequests ?? $config->maxRequests,
+            $pid,
+            $root,
+            $pathsFile,
+        );
     }
 
     public function write(string $path): void
@@ -74,6 +96,15 @@ final readonly class RuntimeState
                 throw new RuntimeException('Invalid Spectator runtime state field: ' . $key);
             }
         }
-        return new self($state['server'], $state['host'], $state['port'], $state['workers'], $state['maxRequests'], $state['pidFile'], $state['projectRoot'], $state['pathsFile']);
+        return new self(
+            $state['server'],
+            $state['host'],
+            $state['port'],
+            $state['workers'],
+            $state['maxRequests'],
+            $state['pidFile'],
+            $state['projectRoot'],
+            $state['pathsFile'],
+        );
     }
 }

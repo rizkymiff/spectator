@@ -55,7 +55,11 @@ final class App
         }
 
         $runtime = __DIR__ . '/runtime';
-        if (! is_dir($runtime . '/writable') && ! mkdir($runtime . '/writable', 0775, true) && ! is_dir($runtime . '/writable')) {
+        if (
+            ! is_dir($runtime . '/writable')
+            && ! mkdir($runtime . '/writable', 0775, true)
+            && ! is_dir($runtime . '/writable')
+        ) {
             throw new RuntimeException('Unable to create fixture writable directory.');
         }
         foreach (['cache', 'debugbar', 'logs', 'session', 'uploads'] as $directory) {

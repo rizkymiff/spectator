@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace RizkyMiff\Spectator\Bridge;
 
+use CodeIgniter\Config\Services;
 use CodeIgniter\HTTP\IncomingRequest;
 use CodeIgniter\HTTP\URI;
 use CodeIgniter\HTTP\UserAgent;
-use CodeIgniter\Config\Services;
 use Config\App;
 use RizkyMiff\Spectator\Runtime\WorkerRequest;
 
@@ -41,7 +41,8 @@ final class RequestBridge
         $globals->setGlobalArray('post', $this->normalizeGlobal($request->post));
         $globals->setGlobalArray('cookie', $this->normalizeGlobal($request->cookies));
         $globals->setGlobalArray('files', $this->normalizeGlobal($request->files));
-        $globals->setGlobalArray('request', $this->normalizeGlobal(array_merge($request->query, $request->post, $request->cookies)));
+        $requestGlobals = array_merge($request->query, $request->post, $request->cookies);
+        $globals->setGlobalArray('request', $this->normalizeGlobal($requestGlobals));
 
         $config = config(App::class);
         if (! $config instanceof App) {
@@ -71,7 +72,8 @@ final class RequestBridge
             return;
         }
         foreach (['server', 'get', 'post', 'cookie', 'files', 'request'] as $service) {
-        Services::superglobals()->setGlobalArray($service, $this->normalizeGlobal($this->serviceGlobals[$service] ?? []));
+        $values = $this->serviceGlobals[$service] ?? [];
+        Services::superglobals()->setGlobalArray($service, $this->normalizeGlobal($values));
         }
         $this->snapshotted = false;
     }

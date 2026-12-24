@@ -15,7 +15,18 @@ final class ValueObjectsTest extends TestCase
 {
     public function testRequestRetainsRawBinaryBodyAndNormalizedMetadata(): void
     {
-        $request = new WorkerRequest('POST', '/items', '1.1', ['x-test' => 'yes'], ['page' => '2'], ['sid' => 'abc'], ['REMOTE_ADDR' => '127.0.0.1'], "\x00raw\xFF", ['name' => 'Ada'], []);
+        $request = new WorkerRequest(
+            'POST',
+            '/items',
+            '1.1',
+            ['x-test' => 'yes'],
+            ['page' => '2'],
+            ['sid' => 'abc'],
+            ['REMOTE_ADDR' => '127.0.0.1'],
+            "\x00raw\xFF",
+            ['name' => 'Ada'],
+            [],
+        );
 
         self::assertSame("\x00raw\xFF", $request->body);
         self::assertSame('POST', $request->method);

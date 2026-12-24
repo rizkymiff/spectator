@@ -15,7 +15,13 @@ final class ResponseWriterTest extends TestCase
     public function testWritesStatusHeadersCookiesBodyAndEndInOrder(): void
     {
         $adapter = new RecordingResponseAdapter();
-        $response = new WorkerResponse(201, 'Created', ['content-type' => 'text/plain'], [new WorkerCookie('sid', 'abc')], "\x00body");
+        $response = new WorkerResponse(
+            201,
+            'Created',
+            ['content-type' => 'text/plain'],
+            [new WorkerCookie('sid', 'abc')],
+            "\x00body",
+        );
 
         (new ResponseWriter())->write($adapter, $response);
 
@@ -28,9 +34,29 @@ final class RecordingResponseAdapter implements ResponseAdapter
 {
     /** @var list<array{string, mixed...}> */
     public array $calls = [];
-    public function status(int $status, string $reason = ''): void { $this->calls[] = ['status', $status, $reason]; }
-    public function header(string $name, string $value): void { $this->calls[] = ['header', $name, $value]; }
-    public function cookie(WorkerCookie $cookie): void { $this->calls[] = ['cookie', $cookie->name, $cookie->value]; }
-    public function write(string $body): void { $this->calls[] = ['write', $body]; }
-    public function end(): void { $this->calls[] = ['end']; }
+
+    public function status(int $status, string $reason = ''): void
+    {
+        $this->calls[] = ['status', $status, $reason];
+    }
+
+    public function header(string $name, string $value): void
+    {
+        $this->calls[] = ['header', $name, $value];
+    }
+
+    public function cookie(WorkerCookie $cookie): void
+    {
+        $this->calls[] = ['cookie', $cookie->name, $cookie->value];
+    }
+
+    public function write(string $body): void
+    {
+        $this->calls[] = ['write', $body];
+    }
+
+    public function end(): void
+    {
+        $this->calls[] = ['end'];
+    }
 }

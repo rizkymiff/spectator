@@ -56,7 +56,13 @@ final class SwooleServerTest extends TestCase
             $this->waitForServer('127.0.0.1', $port, $pidFile, $process, $logFile);
 
             self::assertSame('hello', $this->request($port, '/hello')['body']);
-            self::assertSame(1, json_decode($this->request($port, '/mutate')['body'], true, 512, JSON_THROW_ON_ERROR)['count']);
+            $mutated = json_decode(
+                $this->request($port, '/mutate')['body'],
+                true,
+                512,
+                JSON_THROW_ON_ERROR,
+            );
+            self::assertSame(1, $mutated['count']);
             $inspect = json_decode($this->request($port, '/inspect?leak=yes')['body'], true, 512, JSON_THROW_ON_ERROR);
             self::assertSame(1, $inspect['persistent']);
             self::assertNull($inspect['leaky']);
@@ -141,11 +147,15 @@ final class SwooleServerTest extends TestCase
                 }
             }
             if (! proc_get_status($process)['running']) {
-                throw new RuntimeException('Server process exited during startup: ' . (string) @file_get_contents($logFile));
+                throw new RuntimeException(
+                    'Server process exited during startup: ' . (string) @file_get_contents($logFile),
+                );
             }
             usleep(50_000);
         } while (microtime(true) < $deadline);
 
-        throw new RuntimeException('Timed out waiting for Spectator server startup: ' . (string) @file_get_contents($logFile));
+        throw new RuntimeException(
+            'Timed out waiting for Spectator server startup: ' . (string) @file_get_contents($logFile),
+        );
     }
 }

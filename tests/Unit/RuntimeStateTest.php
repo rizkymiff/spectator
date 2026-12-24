@@ -16,7 +16,15 @@ final class RuntimeStateTest extends TestCase
         $config = (new \ReflectionClass(Spectator::class))->newInstanceWithoutConstructor();
         $config->server = 'swoole';
         $config->pidFile = 'writable/spectator.pid';
-        $state = RuntimeState::fromOptions($config, '/srv/app', '/srv/app/app/Config/Paths.php', '0.0.0.0', 9090, 2, 50);
+        $state = RuntimeState::fromOptions(
+            $config,
+            '/srv/app',
+            '/srv/app/app/Config/Paths.php',
+            '0.0.0.0',
+            9090,
+            2,
+            50,
+        );
         $path = sys_get_temp_dir() . '/spectator-state-' . uniqid('', true) . '.json';
         try {
             $state->write($path);

@@ -32,7 +32,10 @@ final class WorkerRuntimeTest extends TestCase
 
     public function testCleanupFailureMarksWorkerDirtyAndKeepsBuiltResponse(): void
     {
-        $runtime = new FailingCleanupWorkerRuntime($this->createAppMock([$this->createResponse('saved')]), new WorkerMode());
+        $runtime = new FailingCleanupWorkerRuntime(
+            $this->createAppMock([$this->createResponse('saved')]),
+            new WorkerMode(),
+        );
 
         try {
             $runtime->handle(new WorkerRequest('GET', '/save'));
@@ -64,7 +67,11 @@ final class WorkerRuntimeTest extends TestCase
     public function testReconnectFailureStillRendersAndCleansRequest(): void
     {
         $app = $this->createAppMock([]);
-        $runtime = new FailingReconnectWorkerRuntime($app, new WorkerMode(), $this->createResponse('reconnect failed'));
+        $runtime = new FailingReconnectWorkerRuntime(
+            $app,
+            new WorkerMode(),
+            $this->createResponse('reconnect failed'),
+        );
 
         $response = $runtime->handle(new WorkerRequest('GET', '/reconnect'));
 
@@ -116,7 +123,9 @@ final class WorkerRuntimeTest extends TestCase
 
 class TestWorkerRuntime extends WorkerRuntime
 {
-    protected function reconnect(): void {}
+    protected function reconnect(): void
+    {
+    }
 }
 
 final class FailingCleanupWorkerRuntime extends TestWorkerRuntime
@@ -125,11 +134,17 @@ final class FailingCleanupWorkerRuntime extends TestWorkerRuntime
     public array $completedSteps = [];
 
     /** @return array<string, callable(): void> */
-    protected function cleanupSteps(\RizkyMiff\Spectator\Bridge\RequestBridge $bridge, \RizkyMiff\Spectator\Runtime\OutputCapture $capture): array
-    {
+    protected function cleanupSteps(
+        \RizkyMiff\Spectator\Bridge\RequestBridge $bridge,
+        \RizkyMiff\Spectator\Runtime\OutputCapture $capture,
+    ): array {
         $steps = parent::cleanupSteps($bridge, $capture);
-        $steps['database'] = static function (): void { throw new RuntimeException('cleanup failed'); };
-        $steps['gc'] = function (): void { $this->completedSteps[] = 'gc'; };
+        $steps['database'] = static function (): void {
+            throw new RuntimeException('cleanup failed');
+        };
+        $steps['gc'] = function (): void {
+            $this->completedSteps[] = 'gc';
+        };
 
         return $steps;
     }
@@ -146,8 +161,10 @@ final class FailingRenderWorkerRuntime extends TestWorkerRuntime
     }
 
     /** @return array<string, callable(): void> */
-    protected function cleanupSteps(\RizkyMiff\Spectator\Bridge\RequestBridge $bridge, \RizkyMiff\Spectator\Runtime\OutputCapture $capture): array
-    {
+    protected function cleanupSteps(
+        \RizkyMiff\Spectator\Bridge\RequestBridge $bridge,
+        \RizkyMiff\Spectator\Runtime\OutputCapture $capture,
+    ): array {
         $steps = parent::cleanupSteps($bridge, $capture);
         foreach ($steps as $name => $cleanup) {
             $steps[$name] = function () use ($name, $cleanup): void {
@@ -180,8 +197,10 @@ final class FailingReconnectWorkerRuntime extends TestWorkerRuntime
     }
 
     /** @return array<string, callable(): void> */
-    protected function cleanupSteps(\RizkyMiff\Spectator\Bridge\RequestBridge $bridge, \RizkyMiff\Spectator\Runtime\OutputCapture $capture): array
-    {
+    protected function cleanupSteps(
+        \RizkyMiff\Spectator\Bridge\RequestBridge $bridge,
+        \RizkyMiff\Spectator\Runtime\OutputCapture $capture,
+    ): array {
         $steps = parent::cleanupSteps($bridge, $capture);
         foreach ($steps as $name => $cleanup) {
             $steps[$name] = function () use ($name, $cleanup): void {

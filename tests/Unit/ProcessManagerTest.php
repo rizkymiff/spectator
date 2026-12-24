@@ -50,7 +50,15 @@ final class ProcessManagerTest extends TestCase
         self::assertNotFalse($entryPoint);
         self::assertNotFalse($stateFile);
         file_put_contents($entryPoint, "<?php sleep(30);\n");
-        $process = proc_open([PHP_BINARY, $entryPoint, $stateFile], [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
+        $process = proc_open(
+            [PHP_BINARY, $entryPoint, $stateFile],
+            [
+                0 => ['pipe', 'r'],
+                1 => ['pipe', 'w'],
+                2 => ['pipe', 'w'],
+            ],
+            $pipes,
+        );
         self::assertIsResource($process);
 
         try {

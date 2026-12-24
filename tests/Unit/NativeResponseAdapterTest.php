@@ -39,10 +39,52 @@ final class FakeNativeResponse
     public string $body = '';
     public bool $ended = false;
     public string $cookieMethod = '';
-    public function status(int $status, string $reason = ''): void { $this->statusCode = $status; }
-    public function header(string $name, string $value): void { $this->headers[$name] = $value; }
-    public function rawcookie(string $name, string $value, int $expires, string $path, string $domain, bool $secure, bool $httpOnly, string $sameSite): void { $this->cookieMethod = 'rawcookie'; $this->cookieArgs = func_get_args(); }
-    public function cookie(string $name, string $value, int $expires, string $path, string $domain, bool $secure, bool $httpOnly, string $sameSite): void { $this->cookieMethod = 'cookie'; $this->cookieArgs = func_get_args(); }
-    public function write(string $body): void { $this->body .= $body; }
-    public function end(): void { $this->ended = true; }
+
+    public function status(int $status, string $reason = ''): void
+    {
+        $this->statusCode = $status;
+    }
+
+    public function header(string $name, string $value): void
+    {
+        $this->headers[$name] = $value;
+    }
+
+    public function rawcookie(
+        string $name,
+        string $value,
+        int $expires,
+        string $path,
+        string $domain,
+        bool $secure,
+        bool $httpOnly,
+        string $sameSite,
+    ): void {
+        $this->cookieMethod = 'rawcookie';
+        $this->cookieArgs = func_get_args();
+    }
+
+    public function cookie(
+        string $name,
+        string $value,
+        int $expires,
+        string $path,
+        string $domain,
+        bool $secure,
+        bool $httpOnly,
+        string $sameSite,
+    ): void {
+        $this->cookieMethod = 'cookie';
+        $this->cookieArgs = func_get_args();
+    }
+
+    public function write(string $body): void
+    {
+        $this->body .= $body;
+    }
+
+    public function end(): void
+    {
+        $this->ended = true;
+    }
 }

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace RizkyMiff\Spectator\Driver\Swoole;
 
-use CodeIgniter\CodeIgniter;
 use Closure;
+use CodeIgniter\CodeIgniter;
 use RizkyMiff\Spectator\CLI\RuntimeState;
 use RizkyMiff\Spectator\Driver\DriverInterface;
 use RizkyMiff\Spectator\Runtime\WorkerRuntime;
@@ -16,7 +16,12 @@ use Throwable;
 final class SwooleDriver implements DriverInterface
 {
     /** @param Closure(string, string, int): object|null $serverFactory */
-    public function __construct(private RuntimeState $state, private Closure $boot, private ?Closure $serverFactory = null) {}
+    public function __construct(
+        private RuntimeState $state,
+        private Closure $boot,
+        private ?Closure $serverFactory = null,
+    ) {
+    }
 
     public function start(): int
     {
@@ -47,44 +52,70 @@ final class SwooleDriver implements DriverInterface
             file_put_contents($this->state->pidFile, (string) $pid, LOCK_EX);
         }]);
         $this->invokeServer($server, 'on', ['Shutdown', function () use (&$pid): void {
-            if ($pid !== null && is_file($this->state->pidFile) && trim((string) file_get_contents($this->state->pidFile)) === (string) $pid) {
+            if (
+                $pid !== null
+                && is_file($this->state->pidFile)
+                && trim((string) file_get_contents($this->state->pidFile)) === (string) $pid
+            ) {
                 unlink($this->state->pidFile);
             }
         }]);
-        $this->invokeServer($server, 'on', ['WorkerStart', function (object $server, int $workerId) use (&$handlers): void {
-            try {
-                $app = ($this->boot)();
-                if (! $app instanceof CodeIgniter) {
-                    throw new RuntimeException('Worker boot callback must return CodeIgniter.');
+        $this->invokeServer(
+            $server,
+            'on',
+            ['WorkerStart', function (object $server, int $workerId) use (&$handlers): void {
+                try {
+                    $app = ($this->boot)();
+                    if (! $app instanceof CodeIgniter) {
+                        throw new RuntimeException('Worker boot callback must return CodeIgniter.');
+                    }
+                    $app->setContext('web');
+                    $handlers[$workerId] = new SwooleRequestHandler(
+                        new WorkerRuntime($app),
+                        new RequestMapper(),
+                        new ResponseWriter(),
+                    );
+                } catch (Throwable $e) {
+                    log_message(
+                        'critical',
+                        'Spectator worker boot failed: {message}',
+                        ['message' => $e->getMessage()],
+                    );
+                    $this->recycleWorker($server, $workerId, 'worker boot failure');
                 }
-                $app->setContext('web');
-                $handlers[$workerId] = new SwooleRequestHandler(new WorkerRuntime($app), new RequestMapper(), new ResponseWriter());
-            } catch (Throwable $e) {
-                log_message('critical', 'Spectator worker boot failed: {message}', ['message' => $e->getMessage()]);
-                $this->recycleWorker($server, $workerId, 'worker boot failure');
-            }
-        }]);
-        $this->invokeServer($server, 'on', ['Request', function (object $request, object $response) use ($server, &$handlers): void {
-            $rawWorkerId = $server->worker_id ?? null;
-            $workerId = is_int($rawWorkerId) ? $rawWorkerId : null;
-            $handler = $handlers[$workerId] ?? null;
-            if (! $handler instanceof SwooleRequestHandler) {
-                if (is_callable([$response, 'status']) && is_callable([$response, 'end'])) {
-                    call_user_func([$response, 'status'], 503);
-                    call_user_func([$response, 'end'], 'Worker unavailable');
+            }],
+        );
+        $this->invokeServer(
+            $server,
+            'on',
+            ['Request', function (object $request, object $response) use ($server, &$handlers): void {
+                $rawWorkerId = $server->worker_id ?? null;
+                $workerId = is_int($rawWorkerId) ? $rawWorkerId : null;
+                $handler = $handlers[$workerId] ?? null;
+                if (! $handler instanceof SwooleRequestHandler) {
+                    if (is_callable([$response, 'status']) && is_callable([$response, 'end'])) {
+                        call_user_func([$response, 'status'], 503);
+                        call_user_func([$response, 'end'], 'Worker unavailable');
+                    }
+
+                    return;
                 }
-                return;
-            }
-            $raw = [];
-            foreach (['server', 'header', 'get', 'post', 'cookie', 'files'] as $key) {
-                $value = $request->{$key} ?? [];
-                $raw[$key] = is_array($value) ? $value : [];
-            }
-            $body = method_exists($request, 'rawContent') ? $request->rawContent() : '';
-            $handler->handle($raw, is_string($body) ? $body : '', new NativeResponseAdapter($response), function () use ($server, $workerId): void {
-                $this->recycleWorker($server, $workerId, 'dirty request');
-            });
-        }]);
+                $raw = [];
+                foreach (['server', 'header', 'get', 'post', 'cookie', 'files'] as $key) {
+                    $value = $request->{$key} ?? [];
+                    $raw[$key] = is_array($value) ? $value : [];
+                }
+                $body = method_exists($request, 'rawContent') ? $request->rawContent() : '';
+                $handler->handle(
+                    $raw,
+                    is_string($body) ? $body : '',
+                    new NativeResponseAdapter($response),
+                    function () use ($server, $workerId): void {
+                        $this->recycleWorker($server, $workerId, 'dirty request');
+                    },
+                );
+            }],
+        );
         return $this->invokeServer($server, 'start') === false ? 1 : 0;
     }
 
@@ -97,10 +128,18 @@ final class SwooleDriver implements DriverInterface
                 }
                 throw new RuntimeException('stop() returned false.');
             } catch (Throwable $e) {
-                log_message('critical', 'Spectator worker stop failed during {reason}: {message}', ['reason' => $reason, 'message' => $e->getMessage()]);
+                log_message(
+                    'critical',
+                    'Spectator worker stop failed during {reason}: {message}',
+                    ['reason' => $reason, 'message' => $e->getMessage()],
+                );
             }
         } else {
-            log_message('critical', 'Spectator worker stop unavailable during {reason}; trying server fallback.', ['reason' => $reason]);
+            log_message(
+                'critical',
+                'Spectator worker stop unavailable during {reason}; trying server fallback.',
+                ['reason' => $reason],
+            );
         }
 
         foreach (['reload', 'shutdown'] as $method) {
@@ -113,7 +152,11 @@ final class SwooleDriver implements DriverInterface
                 }
                 throw new RuntimeException($method . '() returned false.');
             } catch (Throwable $e) {
-                log_message('critical', 'Spectator server {method} fallback failed during {reason}: {message}', ['method' => $method, 'reason' => $reason, 'message' => $e->getMessage()]);
+                log_message(
+                    'critical',
+                    'Spectator server {method} fallback failed during {reason}: {message}',
+                    ['method' => $method, 'reason' => $reason, 'message' => $e->getMessage()],
+                );
             }
         }
 

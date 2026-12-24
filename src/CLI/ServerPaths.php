@@ -23,7 +23,8 @@ final class ServerPaths
         }
 
         if (! defined('SUPPORTPATH')) {
-            define('SUPPORTPATH', rtrim($testsDirectory, '/\\') . DIRECTORY_SEPARATOR . '_support' . DIRECTORY_SEPARATOR);
+            $supportDirectory = rtrim($testsDirectory, '/\\') . DIRECTORY_SEPARATOR . '_support' . DIRECTORY_SEPARATOR;
+            define('SUPPORTPATH', $supportDirectory);
         }
     }
 }

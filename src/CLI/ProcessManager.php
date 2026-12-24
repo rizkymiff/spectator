@@ -22,7 +22,16 @@ final class ProcessManager
     /** @param list<string> $command */
     public function spawnDetached(array $command, string $cwd): int
     {
-        $process = proc_open($command, [0 => ['file', '/dev/null', 'r'], 1 => ['file', '/dev/null', 'w'], 2 => ['file', '/dev/null', 'w']], $pipes, $cwd);
+        $process = proc_open(
+            $command,
+            [
+                0 => ['file', '/dev/null', 'r'],
+                1 => ['file', '/dev/null', 'w'],
+                2 => ['file', '/dev/null', 'w'],
+            ],
+            $pipes,
+            $cwd,
+        );
         if (! is_resource($process)) {
             throw new RuntimeException('Unable to start detached Spectator server process.');
         }
@@ -47,7 +56,8 @@ final class ProcessManager
         if (@posix_kill($pid, 0)) {
             return true;
         }
-        return function_exists('posix_get_last_error') && posix_get_last_error() === (defined('POSIX_EPERM') ? POSIX_EPERM : 1);
+        return function_exists('posix_get_last_error')
+            && posix_get_last_error() === (defined('POSIX_EPERM') ? POSIX_EPERM : 1);
     }
 
     public function signal(int $pid, int $signal): bool

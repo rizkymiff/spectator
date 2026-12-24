@@ -12,9 +12,26 @@ final class RequestMapperTest extends TestCase
     public function testMapsCompleteRequestAndPreservesBinaryBody(): void
     {
         $request = (new RequestMapper())->map([
-            'server' => ['request_method' => 'POST', 'request_uri' => '/items?page=2', 'query_string' => 'page=2', 'server_protocol' => 'HTTP/1.1', 'remote_addr' => '203.0.113.7'],
-            'header' => ['X-Test' => 'ok'], 'get' => ['page' => '2'], 'post' => ['name' => 'Ada'],
-            'cookie' => ['sid' => 'abc'], 'files' => ['upload' => ['name' => 'a.txt', 'type' => 'text/plain', 'tmp_name' => '/tmp/a', 'error' => 0, 'size' => 3]],
+            'server' => [
+                'request_method' => 'POST',
+                'request_uri' => '/items?page=2',
+                'query_string' => 'page=2',
+                'server_protocol' => 'HTTP/1.1',
+                'remote_addr' => '203.0.113.7',
+            ],
+            'header' => ['X-Test' => 'ok'],
+            'get' => ['page' => '2'],
+            'post' => ['name' => 'Ada'],
+            'cookie' => ['sid' => 'abc'],
+            'files' => [
+                'upload' => [
+                    'name' => 'a.txt',
+                    'type' => 'text/plain',
+                    'tmp_name' => '/tmp/a',
+                    'error' => 0,
+                    'size' => 3,
+                ],
+            ],
         ], "\x00raw\xFF");
 
         self::assertSame('POST', $request->method);
@@ -30,7 +47,10 @@ final class RequestMapperTest extends TestCase
     {
         $request = (new RequestMapper())->map([
             'server' => ['request_uri' => 'items?x=1', 'query_string' => 'x=1', 'server_protocol' => 'HTTP/9.9'],
-            'header' => ['Cookie' => 'sid=abc; theme=dark'], 'get' => null, 'post' => 'bad', 'files' => ['broken' => ['name' => 'x']],
+            'header' => ['Cookie' => 'sid=abc; theme=dark'],
+            'get' => null,
+            'post' => 'bad',
+            'files' => ['broken' => ['name' => 'x']],
         ], '');
 
         self::assertSame('GET', $request->method);
@@ -47,9 +67,27 @@ final class RequestMapperTest extends TestCase
         $request = (new RequestMapper())->map([
             'files' => [
                 'upload' => [
-                    'name' => ['group' => ['valid' => 'a.txt', 'malformed-shape' => ['nested.txt'], 'malformed-type' => 'c.txt']],
-                    'type' => ['group' => ['valid' => 'text/plain', 'malformed-shape' => 'text/plain', 'malformed-type' => 'text/plain']],
-                    'tmp_name' => ['group' => ['valid' => '/tmp/a', 'malformed-shape' => '/tmp/b', 'malformed-type' => '/tmp/c']],
+                    'name' => [
+                        'group' => [
+                            'valid' => 'a.txt',
+                            'malformed-shape' => ['nested.txt'],
+                            'malformed-type' => 'c.txt',
+                        ],
+                    ],
+                    'type' => [
+                        'group' => [
+                            'valid' => 'text/plain',
+                            'malformed-shape' => 'text/plain',
+                            'malformed-type' => 'text/plain',
+                        ],
+                    ],
+                    'tmp_name' => [
+                        'group' => [
+                            'valid' => '/tmp/a',
+                            'malformed-shape' => '/tmp/b',
+                            'malformed-type' => '/tmp/c',
+                        ],
+                    ],
                     'error' => ['group' => ['valid' => 0, 'malformed-shape' => 0, 'malformed-type' => 0]],
                     'size' => ['group' => ['valid' => 3, 'malformed-shape' => 4, 'malformed-type' => '5']],
                 ],

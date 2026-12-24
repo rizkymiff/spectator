@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace RizkyMiff\Spectator\Tests\Unit;
 
+use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 use RizkyMiff\Spectator\CLI\ConfigInstaller;
-use InvalidArgumentException;
 
 final class ConfigInstallerTest extends TestCase
 {
@@ -21,7 +21,10 @@ final class ConfigInstallerTest extends TestCase
             self::assertFalse($installer->install('swoole', $path));
             self::assertSame('keep', file_get_contents($path));
             self::assertTrue($installer->install('openswoole', $path, true));
-            self::assertStringContainsString("public string \$server = 'openswoole';", (string) file_get_contents($path));
+            self::assertStringContainsString(
+                "public string \$server = 'openswoole';",
+                (string) file_get_contents($path),
+            );
         } finally {
             @unlink($path);
             @rmdir($directory);

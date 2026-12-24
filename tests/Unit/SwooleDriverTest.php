@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace RizkyMiff\Spectator\Tests\Unit;
 
-use PHPUnit\Framework\TestCase;
 use CodeIgniter\CodeIgniter;
+use PHPUnit\Framework\TestCase;
 use RizkyMiff\Spectator\CLI\RuntimeState;
 use RizkyMiff\Spectator\Driver\Swoole\SwooleDriver;
 use RuntimeException;
@@ -15,7 +15,16 @@ final class SwooleDriverTest extends TestCase
     public function testInjectedServerFactoryRunsAndConfiguresServer(): void
     {
         $server = new FakeSwooleServer();
-        $state = new RuntimeState('swoole', '127.0.0.1', 8080, 3, 10, sys_get_temp_dir() . '/spectator-driver.pid', '/tmp', '/tmp/Paths.php');
+        $state = new RuntimeState(
+            'swoole',
+            '127.0.0.1',
+            8080,
+            3,
+            10,
+            sys_get_temp_dir() . '/spectator-driver.pid',
+            '/tmp',
+            '/tmp/Paths.php',
+        );
         $driver = new SwooleDriver($state, static fn () => null, static fn () => $server);
 
         self::assertSame(0, $driver->start());
@@ -27,8 +36,23 @@ final class SwooleDriverTest extends TestCase
     public function testWorkerBootFailureFallsBackWhenStopThrows(): void
     {
         $server = new ThrowingStopSwooleServer();
-        $state = new RuntimeState('swoole', '127.0.0.1', 8080, 1, 10, sys_get_temp_dir() . '/spectator-driver.pid', '/tmp', '/tmp/Paths.php');
-        $driver = new SwooleDriver($state, static function () { throw new RuntimeException('boot failed'); }, static fn () => $server);
+        $state = new RuntimeState(
+            'swoole',
+            '127.0.0.1',
+            8080,
+            1,
+            10,
+            sys_get_temp_dir() . '/spectator-driver.pid',
+            '/tmp',
+            '/tmp/Paths.php',
+        );
+        $driver = new SwooleDriver(
+            $state,
+            static function (): void {
+                throw new RuntimeException('boot failed');
+            },
+            static fn () => $server,
+        );
         $driver->start();
 
         ($server->callbacks['WorkerStart'])($server, 4);
@@ -45,7 +69,16 @@ final class SwooleDriverTest extends TestCase
             ->onlyMethods(['resetForWorkerMode', 'setContext', 'setRequest', 'run'])
             ->getMock();
         $app->method('resetForWorkerMode')->willThrowException(new RuntimeException('reset failed'));
-        $state = new RuntimeState('swoole', '127.0.0.1', 8080, 1, 10, sys_get_temp_dir() . '/spectator-driver.pid', '/tmp', '/tmp/Paths.php');
+        $state = new RuntimeState(
+            'swoole',
+            '127.0.0.1',
+            8080,
+            1,
+            10,
+            sys_get_temp_dir() . '/spectator-driver.pid',
+            '/tmp',
+            '/tmp/Paths.php',
+        );
         $driver = new SwooleDriver($state, static fn () => $app, static fn () => $server);
         $driver->start();
         ($server->callbacks['WorkerStart'])($server, 4);
@@ -59,8 +92,23 @@ final class SwooleDriverTest extends TestCase
     {
         $server = new ThrowingStopSwooleServer();
         $server->throwOnReload = true;
-        $state = new RuntimeState('swoole', '127.0.0.1', 8080, 1, 10, sys_get_temp_dir() . '/spectator-driver.pid', '/tmp', '/tmp/Paths.php');
-        $driver = new SwooleDriver($state, static function () { throw new RuntimeException('boot failed'); }, static fn () => $server);
+        $state = new RuntimeState(
+            'swoole',
+            '127.0.0.1',
+            8080,
+            1,
+            10,
+            sys_get_temp_dir() . '/spectator-driver.pid',
+            '/tmp',
+            '/tmp/Paths.php',
+        );
+        $driver = new SwooleDriver(
+            $state,
+            static function (): void {
+                throw new RuntimeException('boot failed');
+            },
+            static fn () => $server,
+        );
         $driver->start();
         ($server->callbacks['WorkerStart'])($server, 4);
 
@@ -75,9 +123,21 @@ final class FakeSwooleServer
     public array $settings = [];
     /** @var array<string, callable> */
     public array $callbacks = [];
-    public function set(array $settings): void { $this->settings = $settings; }
-    public function on(string $event, callable $callback): void { $this->callbacks[$event] = $callback; }
-    public function start(): bool { return true; }
+
+    public function set(array $settings): void
+    {
+        $this->settings = $settings;
+    }
+
+    public function on(string $event, callable $callback): void
+    {
+        $this->callbacks[$event] = $callback;
+    }
+
+    public function start(): bool
+    {
+        return true;
+    }
 }
 
 final class ThrowingStopSwooleServer
@@ -90,9 +150,21 @@ final class ThrowingStopSwooleServer
     public array $stoppedWorkers = [];
     /** @var array<string, callable> */
     public array $callbacks = [];
-    public function set(array $settings): void {}
-    public function on(string $event, callable $callback): void { $this->callbacks[$event] = $callback; }
-    public function start(): bool { return true; }
+
+    public function set(array $settings): void
+    {
+    }
+
+    public function on(string $event, callable $callback): void
+    {
+        $this->callbacks[$event] = $callback;
+    }
+
+    public function start(): bool
+    {
+        return true;
+    }
+
     public function stop(int $workerId, bool $reload = false): void
     {
         $this->stoppedWorkers[] = [$workerId, $reload];
@@ -105,7 +177,10 @@ final class ThrowingStopSwooleServer
             throw new RuntimeException('reload failed');
         }
     }
-    public function shutdown(): void { $this->shutdownCalls++; }
+    public function shutdown(): void
+    {
+        $this->shutdownCalls++;
+    }
 }
 
 final class FakeSwooleRequest
@@ -116,16 +191,44 @@ final class FakeSwooleRequest
     public array $post = [];
     public array $cookie = [];
     public array $files = [];
-    public function rawContent(): string { return ''; }
+
+    public function rawContent(): string
+    {
+        return '';
+    }
 }
 
 final class FakeSwooleResponse
 {
     public int $statusCode = 0;
     public string $body = '';
-    public function status(int $status, string $reason = ''): void { throw new RuntimeException('response write failed'); }
-    public function header(string $name, string $value): void {}
-    public function cookie(string $name, string $value, int $expires, string $path, string $domain, bool $secure, bool $httpOnly): void {}
-    public function write(string $body): void { $this->body .= $body; }
-    public function end(): void {}
+
+    public function status(int $status, string $reason = ''): void
+    {
+        throw new RuntimeException('response write failed');
+    }
+
+    public function header(string $name, string $value): void
+    {
+    }
+
+    public function cookie(
+        string $name,
+        string $value,
+        int $expires,
+        string $path,
+        string $domain,
+        bool $secure,
+        bool $httpOnly,
+    ): void {
+    }
+
+    public function write(string $body): void
+    {
+        $this->body .= $body;
+    }
+
+    public function end(): void
+    {
+    }
 }

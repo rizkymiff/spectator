@@ -34,12 +34,28 @@ final class RequestBridgeTest extends TestCase
         $previousUri = new URI('http://localhost/previous');
         Services::override('request', new IncomingRequest(config(App::class), $previousUri, '', new UserAgent()));
         Services::override('uri', $previousUri);
-        $superglobals = new Superglobals($baseline['server'], $baseline['get'], $baseline['post'], $baseline['cookie'], $baseline['files'], $baseline['request']);
+        $superglobals = new Superglobals(
+            $baseline['server'],
+            $baseline['get'],
+            $baseline['post'],
+            $baseline['cookie'],
+            $baseline['files'],
+            $baseline['request'],
+        );
         Services::injectMock('superglobals', $superglobals);
         $bridge = new RequestBridge();
         try {
             $incoming = $bridge->build(new WorkerRequest(
-                'POST', '/items', '1.1', ['x-test' => 'yes', 'content-type' => 'application/json', 'content-length' => '7'], [123 => 'numeric-key', 'page' => '2'], ['sid' => 'abc'], ['REMOTE_ADDR' => '203.0.113.9'], 'payload', ['name' => 'Ada'], [],
+                'POST',
+                '/items',
+                '1.1',
+                ['x-test' => 'yes', 'content-type' => 'application/json', 'content-length' => '7'],
+                [123 => 'numeric-key', 'page' => '2'],
+                ['sid' => 'abc'],
+                ['REMOTE_ADDR' => '203.0.113.9'],
+                'payload',
+                ['name' => 'Ada'],
+                [],
             ));
 
             $requestService = service('request');
@@ -88,5 +104,4 @@ final class RequestBridgeTest extends TestCase
             }
         }
     }
-
 }
