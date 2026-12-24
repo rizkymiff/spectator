@@ -1,0 +1,119 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640" role="img" aria-labelledby="title desc">
+  <title id="title">Spectator</title>
+  <desc id="desc">Sequential Swoole and OpenSwoole worker runtime for CodeIgniter 4.7+</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#071018"/>
+      <stop offset="0.55" stop-color="#0B1622"/>
+      <stop offset="1" stop-color="#08111A"/>
+    </linearGradient>
+    <radialGradient id="tealGlow" cx="0.2" cy="0.5" r="0.48">
+      <stop offset="0" stop-color="#23E2BE" stop-opacity="0.28"/>
+      <stop offset="0.55" stop-color="#18B69B" stop-opacity="0.08"/>
+      <stop offset="1" stop-color="#18B69B" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="orangeGlow" cx="0.9" cy="0.14" r="0.38">
+      <stop offset="0" stop-color="#FF8A2A" stop-opacity="0.16"/>
+      <stop offset="1" stop-color="#FF8A2A" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="wordGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#C5E8E2"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#3FE8CC"/>
+      <stop offset="0.65" stop-color="#F49A3F"/>
+      <stop offset="1" stop-color="#F47B20"/>
+    </linearGradient>
+    <linearGradient id="eyeFill" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0B2028"/>
+      <stop offset="1" stop-color="#07131A"/>
+    </linearGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#79EBD7" stroke-width="1" opacity="0.06"/>
+    </pattern>
+    <filter id="softGlow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="9" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <filter id="irisGlow" x="-80%" y="-80%" width="260%" height="260%">
+      <feGaussianBlur stdDeviation="18" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <rect width="1280" height="640" fill="url(#bg)"/>
+  <rect width="1280" height="640" fill="url(#grid)"/>
+  <rect width="1280" height="640" fill="url(#tealGlow)"/>
+  <rect width="1280" height="640" fill="url(#orangeGlow)"/>
+  <rect x="20" y="20" width="1240" height="600" rx="26" fill="none" stroke="#D7F7F0" stroke-opacity="0.08"/>
+
+  <!-- Left emblem: sequential worker "spectator" eye -->
+  <g transform="translate(245 320)">
+    <ellipse cx="0" cy="118" rx="142" ry="18" fill="#1BD9B8" opacity="0.12" filter="url(#softGlow)"/>
+
+    <g opacity="0.42" stroke="#6FF2DC" stroke-width="2">
+      <line x1="0" y1="-170" x2="0" y2="-154" transform="rotate(0)"/>
+      <line x1="0" y1="-170" x2="0" y2="-154" transform="rotate(45)"/>
+      <line x1="0" y1="-170" x2="0" y2="-154" transform="rotate(90)"/>
+      <line x1="0" y1="-170" x2="0" y2="-154" transform="rotate(135)"/>
+      <line x1="0" y1="-170" x2="0" y2="-154" transform="rotate(180)"/>
+      <line x1="0" y1="-170" x2="0" y2="-154" transform="rotate(225)"/>
+      <line x1="0" y1="-170" x2="0" y2="-154" transform="rotate(270)"/>
+      <line x1="0" y1="-170" x2="0" y2="-154" transform="rotate(315)"/>
+    </g>
+
+    <circle r="160" fill="none" stroke="#74EEDB" stroke-opacity="0.16" stroke-width="2"/>
+    <circle r="138" fill="none" stroke="#3FE8CC" stroke-opacity="0.38" stroke-width="3" stroke-dasharray="72 18" stroke-linecap="round" transform="rotate(-32)"/>
+    <circle r="118" fill="none" stroke="#F49A3F" stroke-opacity="0.55" stroke-width="3" stroke-dasharray="38 190" stroke-linecap="round" transform="rotate(112)"/>
+
+    <path d="M -116 0 C -70 -66, 70 -66, 116 0 C 70 66, -70 66, -116 0 Z" fill="url(#eyeFill)" stroke="#58F0D6" stroke-width="5" filter="url(#softGlow)"/>
+
+    <circle r="51" fill="#0A1C24" stroke="#52ECD2" stroke-width="3"/>
+    <path d="M 1 -41 A 41 41 0 0 1 38 -15" fill="none" stroke="#F49A3F" stroke-width="5" stroke-linecap="round"/>
+    <circle r="22" fill="#7BFFE7" opacity="0.95" filter="url(#irisGlow)"/>
+    <circle r="10" fill="#F7FFFD"/>
+    <circle cx="-8" cy="-8" r="4" fill="#FFFFFF" opacity="0.8"/>
+
+    <path d="M -130 -72 A 150 150 0 0 1 24 -148" fill="none" stroke="#74EEDB" stroke-width="4" stroke-linecap="round" opacity="0.7"/>
+    <path d="M 54 142 A 150 150 0 0 1 -68 134" fill="none" stroke="#F49A3F" stroke-width="4" stroke-linecap="round" opacity="0.65"/>
+
+    <g transform="translate(0 194)">
+      <rect x="-126" y="-15" width="252" height="30" rx="15" fill="#0B1A23" stroke="#35515B" stroke-width="1.5"/>
+      <circle cx="-102" cy="0" r="5" fill="#4FF0D5"/>
+      <text x="-80" y="4.5" fill="#8EA8B4" font-family="'Liberation Sans', 'DejaVu Sans', Arial, sans-serif" font-size="12" font-weight="700" letter-spacing="2">ONE REQUEST / WORKER</text>
+    </g>
+  </g>
+
+  <!-- Right text block -->
+  <g>
+    <line x1="462" y1="226" x2="496" y2="226" stroke="#4CE8CF" stroke-width="3" stroke-linecap="round"/>
+    <text x="512" y="232" fill="#77EFD9" font-family="'Liberation Sans', 'DejaVu Sans', Arial, sans-serif" font-size="15" font-weight="700" letter-spacing="4.2">SEQUENTIAL WORKER RUNTIME</text>
+
+    <text x="455" y="346" fill="url(#wordGrad)" font-family="'Liberation Sans', 'DejaVu Sans', Arial, sans-serif" font-size="108" font-weight="700" letter-spacing="6.5">SPECTATOR</text>
+
+    <rect x="462" y="374" width="108" height="5" rx="2.5" fill="url(#accent)"/>
+
+    <text x="462" y="432" fill="#D4E2EC" font-family="'Liberation Sans', 'DejaVu Sans', Arial, sans-serif" font-size="25" font-weight="400">Sequential Swoole &amp; OpenSwoole worker runtime</text>
+    <text x="462" y="472" fill="#F2F8FB" font-family="'Liberation Sans', 'DejaVu Sans', Arial, sans-serif" font-size="29" font-weight="700">for CodeIgniter 4.7+</text>
+
+    <g transform="translate(462 514)">
+      <rect x="0" y="0" width="122" height="38" rx="19" fill="#0B1A23" stroke="#2D4C55" stroke-width="1.5"/>
+      <text x="22" y="25" fill="#A9C0CB" font-family="'Liberation Sans', 'DejaVu Sans', Arial, sans-serif" font-size="14" font-weight="700" letter-spacing="1.6">PHP 8.2+</text>
+
+      <rect x="134" y="0" width="232" height="38" rx="19" fill="#0B1A23" stroke="#2D4C55" stroke-width="1.5"/>
+      <text x="156" y="25" fill="#A9C0CB" font-family="'Liberation Sans', 'DejaVu Sans', Arial, sans-serif" font-size="13" font-weight="700" letter-spacing="1.4">SWOOLE / OPENSWOOLE</text>
+
+      <rect x="378" y="0" width="178" height="38" rx="19" fill="#0B1A23" stroke="#2D4C55" stroke-width="1.5"/>
+      <text x="400" y="25" fill="#A9C0CB" font-family="'Liberation Sans', 'DejaVu Sans', Arial, sans-serif" font-size="14" font-weight="700" letter-spacing="1.6">NO COROUTINES</text>
+    </g>
+
+    <text x="1216" y="588" text-anchor="end" fill="#607C8A" font-family="'DejaVu Sans Mono', 'Liberation Mono', monospace" font-size="15" letter-spacing="1.1">rizkymiff/spectator</text>
+  </g>
+</svg>

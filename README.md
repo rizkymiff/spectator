@@ -1,3 +1,5 @@
+![Spectator — sequential Swoole and OpenSwoole worker runtime for CodeIgniter 4.7+](.github/banner.svg)
+
 # Spectator
 
 Spectator runs CodeIgniter 4.7 applications on sequential Swoole or OpenSwoole workers. Each worker handles one request at a time and resets framework request state before it accepts another request.
