@@ -42,4 +42,20 @@ final class WorkerRuntimeTest extends FeatureTestCase
         self::assertNotSame('', $response->body);
     }
 
+    public function testClosesActiveSessionBeforeNextRequest(): void
+    {
+        $runtime = new WorkerRuntime($this->app);
+
+        self::assertSame('active', $runtime->handle(new WorkerRequest('GET', '/leaky-session'))->body);
+        self::assertSame(PHP_SESSION_NONE, session_status());
+    }
+
+    public function testRollsBackUncommittedDatabaseTransactionBeforeNextRequest(): void
+    {
+        $runtime = new WorkerRuntime($this->app);
+
+        self::assertSame('open', $runtime->handle(new WorkerRequest('GET', '/uncommitted-transaction'))->body);
+        self::assertSame('0', $runtime->handle(new WorkerRequest('GET', '/inspect-transaction'))->body);
+    }
+
 }
