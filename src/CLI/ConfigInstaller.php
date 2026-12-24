@@ -14,7 +14,7 @@ final class ConfigInstaller
     {
         if (! in_array($server, ['swoole', 'openswoole'], true)) {
             $message = $server === 'roadrunner'
-                ? 'RoadRunner support is planned for v0.2.'
+                ? 'RoadRunner support is planned for a future release.'
                 : 'Server must be swoole or openswoole.';
 
             throw new InvalidArgumentException($message);

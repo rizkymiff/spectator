@@ -4,6 +4,10 @@ All notable changes to Spectator are documented here. Entries are grouped by rel
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-24
+
+Initial release.
+
 ### Added
 
 - Sequential Swoole and OpenSwoole worker runtime for CodeIgniter 4.7+ applications.

@@ -39,7 +39,7 @@ After a request, Spectator drains output buffers, closes active sessions, cleans
 
 If cleanup fails, the worker is marked dirty. Spectator sends the built response only when output buffers were restored, then recycles that worker. If buffers could not be restored or no response was built, it sends a 500 response before recycling. A fatal error or application-level `exit()`/`die()` terminates the worker and drops its in-flight connection; the server manager is expected to start a replacement.
 
-RoadRunner support is planned for v0.2. FrankenPHP worker mode is provided by CodeIgniter itself.
+RoadRunner support is planned for a future release. FrankenPHP worker mode is provided by CodeIgniter itself.
 
 ## Contributing
 
