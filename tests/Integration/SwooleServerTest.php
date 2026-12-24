@@ -6,6 +6,7 @@ namespace RizkyMiff\Spectator\Tests\Integration;
 
 use PHPUnit\Framework\TestCase;
 use RizkyMiff\Spectator\CLI\RuntimeState;
+use RizkyMiff\Spectator\Tests\Fixture\App;
 use RuntimeException;
 
 final class SwooleServerTest extends TestCase
@@ -15,6 +16,8 @@ final class SwooleServerTest extends TestCase
         if (! class_exists('OpenSwoole\\Http\\Server') && ! class_exists('Swoole\\Http\\Server')) {
             self::markTestSkipped('Install ext-openswoole or ext-swoole to run the server integration test.');
         }
+
+        App::prepare();
 
         $server = class_exists('OpenSwoole\\Http\\Server') ? 'openswoole' : 'swoole';
         $port = $this->ephemeralPort();

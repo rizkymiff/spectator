@@ -21,6 +21,26 @@ final class App
             return self::$app;
         }
 
+        self::prepare();
+
+        $runtime = __DIR__ . '/runtime';
+        if (! defined('FCPATH')) {
+            define('FCPATH', $runtime . '/public/');
+        }
+        if (! defined('SUPPORTPATH')) {
+            define('SUPPORTPATH', __DIR__ . '/_support/');
+        }
+        $_SERVER['CI_ENVIRONMENT'] = 'testing';
+        $_ENV['CI_ENVIRONMENT'] = 'testing';
+        putenv('CI_ENVIRONMENT=testing');
+
+        self::$app = Boot::bootWorker(new Paths());
+
+        return self::$app;
+    }
+
+    public static function prepare(): void
+    {
         $source = dirname(__DIR__, 2) . '/vendor/codeigniter4/framework/app';
         $target = __DIR__ . '/runtime/app';
         if (! is_dir($source)) {
@@ -45,20 +65,6 @@ final class App
             }
         }
         file_put_contents($runtime . '/.env', "CI_ENVIRONMENT=testing\n");
-
-        if (! defined('FCPATH')) {
-            define('FCPATH', $runtime . '/public/');
-        }
-        if (! defined('SUPPORTPATH')) {
-            define('SUPPORTPATH', __DIR__ . '/_support/');
-        }
-        $_SERVER['CI_ENVIRONMENT'] = 'testing';
-        $_ENV['CI_ENVIRONMENT'] = 'testing';
-        putenv('CI_ENVIRONMENT=testing');
-
-        self::$app = Boot::bootWorker(new Paths());
-
-        return self::$app;
     }
 
     private static function copyDirectory(string $source, string $target): void
