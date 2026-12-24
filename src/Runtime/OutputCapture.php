@@ -19,6 +19,7 @@ final class OutputCapture
         if ($this->started) {
             return;
         }
+
         $this->baseline = ob_get_level();
         $this->started = true;
         ob_start(function (string $chunk, int $phase): string {
@@ -35,8 +36,10 @@ final class OutputCapture
         if ($this->restored) {
             return $this->contents;
         }
+
         if (! $this->started) {
             $this->restored = true;
+
             return $this->contents;
         }
 
@@ -51,6 +54,7 @@ final class OutputCapture
                     if ($replacementOutput !== false && ob_get_level() === $this->baseline) {
                         $this->contents .= $replacementOutput;
                         $this->restored = true;
+
                         return $this->contents;
                     }
                 }
@@ -60,16 +64,19 @@ final class OutputCapture
                 $status = ob_get_status();
                 if ((($status['flags'] ?? 0) & PHP_OUTPUT_HANDLER_REMOVABLE) === 0) {
                     $this->restored = false;
+
                     return $this->contents;
                 }
                 $before = ob_get_level();
                 @ob_end_clean();
                 if (ob_get_level() >= $before) {
                     $this->restored = false;
+
                     return $this->contents;
                 }
             }
             $this->restored = false;
+
             return $this->contents;
         }
 
@@ -79,23 +86,27 @@ final class OutputCapture
                 $before = ob_get_level();
                 if (! @ob_end_flush() || ob_get_level() >= $before) {
                     $this->restored = false;
+
                     return $this->contents;
                 }
                 continue;
             }
             $this->restored = false;
+
             return $this->contents;
         }
 
         if (ob_get_level() <= $this->baseline) {
             $this->popped = true;
             $this->restored = false;
+
             return $this->contents;
         }
 
         $status = ob_get_status();
         if ((($status['flags'] ?? 0) & PHP_OUTPUT_HANDLER_REMOVABLE) === 0) {
             $this->restored = false;
+
             return $this->contents;
         }
 
@@ -105,9 +116,12 @@ final class OutputCapture
         $this->draining = false;
         if (! $success || ob_get_level() >= $before) {
             $this->restored = false;
+
             return $this->contents;
         }
+
         $this->restored = ob_get_level() === $this->baseline;
+
         return $this->contents;
     }
 

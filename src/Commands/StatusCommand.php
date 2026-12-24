@@ -29,17 +29,22 @@ final class StatusCommand extends BaseCommand
             $pid = $manager->readPid($path);
             $entryPoint = dirname(__DIR__, 2) . '/bin/spectator-swoole-server.php';
             $stateFile = WRITEPATH . 'spectator/runtime.json';
+
             if ($pid !== null && $manager->isRunning($pid, $entryPoint, $stateFile)) {
                 CLI::write('Spectator is running with pid ' . $pid . '.');
+
                 return 0;
             }
+
             if (is_file($path)) {
                 @unlink($path);
             }
             CLI::write('Spectator is not running.');
+
             return 0;
         } catch (Throwable $e) {
             CLI::error($e->getMessage());
+
             return 1;
         }
     }

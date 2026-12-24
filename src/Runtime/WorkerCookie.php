@@ -17,5 +17,6 @@ final readonly class WorkerCookie
         public bool $httpOnly = true,
         public string $sameSite = '',
         public bool $raw = false,
-    ) {}
+    ) {
+    }
 }

@@ -27,9 +27,11 @@ final class InstallCommand extends BaseCommand
                 ? 'Spectator config installed.'
                 : 'Spectator config already exists; use --force to replace it.';
             CLI::write($message);
+
             return 0;
         } catch (Throwable $e) {
             CLI::error($e->getMessage());
+
             return 1;
         }
     }

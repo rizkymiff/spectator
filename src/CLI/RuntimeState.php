@@ -28,9 +28,11 @@ final readonly class RuntimeState
 
             throw new InvalidArgumentException($message);
         }
+
         if ($host === '' || $pidFile === '' || $projectRoot === '' || $pathsFile === '') {
             throw new InvalidArgumentException('Host, pidFile, projectRoot, and pathsFile must be non-empty.');
         }
+
         if ($port < 1 || $port > 65535 || $workers < 1 || $maxRequests < 1) {
             throw new InvalidArgumentException(
                 'Port must be 1..65535 and worker/maxRequests values must be at least 1.',
@@ -52,6 +54,7 @@ final readonly class RuntimeState
         if (! str_starts_with($pid, DIRECTORY_SEPARATOR)) {
             $pid = $root . DIRECTORY_SEPARATOR . $pid;
         }
+
         return new self(
             $config->server,
             $host ?? $config->host,
@@ -78,24 +81,29 @@ final readonly class RuntimeState
         if ($raw === false) {
             throw new RuntimeException('Unable to read Spectator runtime state: ' . $path);
         }
+
         try {
             $state = json_decode($raw, true, 512, JSON_THROW_ON_ERROR);
         } catch (\JsonException $e) {
             throw new RuntimeException('Invalid Spectator runtime JSON.', 0, $e);
         }
+
         if (! is_array($state)) {
             throw new RuntimeException('Invalid Spectator runtime state.');
         }
+
         foreach (['server', 'host', 'pidFile', 'projectRoot', 'pathsFile'] as $key) {
             if (! is_string($state[$key] ?? null)) {
                 throw new RuntimeException('Invalid Spectator runtime state field: ' . $key);
             }
         }
+
         foreach (['port', 'workers', 'maxRequests'] as $key) {
             if (! is_int($state[$key] ?? null)) {
                 throw new RuntimeException('Invalid Spectator runtime state field: ' . $key);
             }
         }
+
         return new self(
             $state['server'],
             $state['host'],

@@ -21,9 +21,11 @@ final class RequestBridge
     public function build(WorkerRequest $request): IncomingRequest
     {
         $this->snapshot();
+
         $server = $request->server;
         $queryString = http_build_query($request->query, '', '&', PHP_QUERY_RFC3986);
         $requestUri = $request->uri . ($queryString === '' ? '' : '?' . $queryString);
+
         $server['REQUEST_METHOD'] = strtoupper($request->method);
         $server['REQUEST_URI'] = $requestUri;
         $server['QUERY_STRING'] = $queryString;
@@ -32,9 +34,11 @@ final class RequestBridge
             $key = strtoupper(str_replace('-', '_', $name));
             $server[$key === 'CONTENT_TYPE' || $key === 'CONTENT_LENGTH' ? $key : 'HTTP_' . $key] = $value;
         }
+
         if ($request->body !== '') {
             $server['CONTENT_LENGTH'] = (string) strlen($request->body);
         }
+
         $globals = Services::superglobals();
         $globals->setGlobalArray('server', $this->normalizeGlobal($server));
         $globals->setGlobalArray('get', $this->normalizeGlobal($request->query));
@@ -51,6 +55,7 @@ final class RequestBridge
         $scheme = is_string($server['REQUEST_SCHEME'] ?? null) ? $server['REQUEST_SCHEME'] : 'http';
         $host = is_string($server['HTTP_HOST'] ?? null) ? $server['HTTP_HOST'] : 'localhost';
         $uri = new URI($scheme . '://' . $host . $requestUri);
+
         $incoming = new IncomingRequest($config, $uri, $request->body, new UserAgent());
         $incoming->setMethod(strtoupper($request->method));
         $incoming->setProtocolVersion($request->protocolVersion);
@@ -61,8 +66,10 @@ final class RequestBridge
         $incoming->setGlobal('post', $request->post);
         $incoming->setGlobal('cookie', $request->cookies);
         $incoming->setGlobal('server', $server);
+
         Services::override('request', $incoming);
         Services::override('uri', $uri);
+
         return $incoming;
     }
 
@@ -71,10 +78,12 @@ final class RequestBridge
         if (! $this->snapshotted) {
             return;
         }
+
         foreach (['server', 'get', 'post', 'cookie', 'files', 'request'] as $service) {
-        $values = $this->serviceGlobals[$service] ?? [];
-        Services::superglobals()->setGlobalArray($service, $this->normalizeGlobal($values));
+            $values = $this->serviceGlobals[$service] ?? [];
+            Services::superglobals()->setGlobalArray($service, $this->normalizeGlobal($values));
         }
+
         $this->snapshotted = false;
     }
 
@@ -83,6 +92,7 @@ final class RequestBridge
         if ($this->snapshotted) {
             return;
         }
+
         $globals = Services::superglobals();
         foreach (['server', 'get', 'post', 'cookie', 'files', 'request'] as $name) {
             $this->serviceGlobals[$name] = match ($name) {
@@ -112,6 +122,7 @@ final class RequestBridge
                 $normalized[$key] = (int) $value;
             }
         }
+
         return $normalized;
     }
 }

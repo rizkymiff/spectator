@@ -27,14 +27,22 @@ final class ResponseBridge
             }
             $headers[strtolower((string) $name)] = implode(', ', $lines);
         }
+
         $cookies = [];
         foreach ($response->getCookies() as $cookie) {
             $cookies[] = new WorkerCookie(
-                $cookie->getPrefixedName(), $cookie->getValue(), $cookie->getExpiresTimestamp(),
-                $cookie->getPath(), $cookie->getDomain(), $cookie->isSecure(),
-                $cookie->isHTTPOnly(), (string) $cookie->getSameSite(), $cookie->isRaw(),
+                $cookie->getPrefixedName(),
+                $cookie->getValue(),
+                $cookie->getExpiresTimestamp(),
+                $cookie->getPath(),
+                $cookie->getDomain(),
+                $cookie->isSecure(),
+                $cookie->isHTTPOnly(),
+                (string) $cookie->getSameSite(),
+                $cookie->isRaw(),
             );
         }
+
         $body = (string) $response->getBody();
         if ($capturedOutput !== '' && $capturedOutput !== $body) {
             $body = $capturedOutput . $body;

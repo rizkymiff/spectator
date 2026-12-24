@@ -32,14 +32,18 @@ class WorkerRuntime
         $responseBridge = new ResponseBridge();
         $errors = [];
         $response = null;
+
         try {
             $capture->start();
+
             $this->reconnect();
             $this->app->resetForWorkerMode();
             $this->app->setContext('web');
+
             $incoming = $bridge->build($request);
             $this->app->setRequest($incoming);
             $result = $this->app->run(null, true);
+
             if ($result instanceof ResponseInterface) {
                 $response = $responseBridge->build($result, $capture->drain());
             }
@@ -68,6 +72,7 @@ class WorkerRuntime
                     );
                 }
             }
+
             if (! $capture->restored()) {
                 $errors[] = 'drain: output buffers were not restored';
             }
@@ -77,8 +82,10 @@ class WorkerRuntime
             if ($response === null && $errors === []) {
                 $errors[] = 'request: CI4 did not return a response';
             }
+
             throw new DirtyWorkerException($response, $capture->restored(), $errors);
         }
+
         return $response;
     }
 
@@ -99,6 +106,7 @@ class WorkerRuntime
     protected function cleanupSteps(RequestBridge $bridge, OutputCapture $capture): array
     {
         $workerConfig = $this->workerConfig;
+
         return [
             'drain' => static function () use ($capture): void {
                 $capture->drain();

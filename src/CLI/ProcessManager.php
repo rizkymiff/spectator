@@ -16,6 +16,7 @@ final class ProcessManager
         if (! is_resource($process)) {
             throw new RuntimeException('Unable to start Spectator server process.');
         }
+
         return proc_close($process);
     }
 
@@ -35,13 +36,16 @@ final class ProcessManager
         if (! is_resource($process)) {
             throw new RuntimeException('Unable to start detached Spectator server process.');
         }
+
         $status = proc_get_status($process);
+
         return $status['pid'];
     }
 
     public function readPid(string $pidFile): ?int
     {
         $value = is_file($pidFile) ? trim((string) file_get_contents($pidFile)) : '';
+
         return ctype_digit($value) && (int) $value > 0 ? (int) $value : null;
     }
 
@@ -50,12 +54,15 @@ final class ProcessManager
         if (! function_exists('posix_kill')) {
             throw new RuntimeException('The ext-posix extension is required for process lifecycle commands.');
         }
+
         if (! $this->isSpectatorProcess($pid, $entryPoint, $stateFile)) {
             return false;
         }
+
         if (@posix_kill($pid, 0)) {
             return true;
         }
+
         return function_exists('posix_get_last_error')
             && posix_get_last_error() === (defined('POSIX_EPERM') ? POSIX_EPERM : 1);
     }
@@ -65,6 +72,7 @@ final class ProcessManager
         if (! function_exists('posix_kill')) {
             throw new RuntimeException('The ext-posix extension is required for process lifecycle commands.');
         }
+
         return posix_kill($pid, $signal);
     }
 
@@ -78,6 +86,7 @@ final class ProcessManager
             }
             usleep(50_000);
         } while (microtime(true) < $deadline);
+
         return null;
     }
 
@@ -96,14 +105,18 @@ final class ProcessManager
                 [0 => ['file', '/dev/null', 'r'], 1 => ['pipe', 'w'], 2 => ['file', '/dev/null', 'w']],
                 $pipes,
             );
+
             if (! is_resource($process)) {
                 return false;
             }
+
             $commandLine = stream_get_contents($pipes[1]);
             fclose($pipes[1]);
+
             if (proc_close($process) !== 0 || $commandLine === false) {
                 return false;
             }
+
             $commandLine = trim($commandLine);
         }
 

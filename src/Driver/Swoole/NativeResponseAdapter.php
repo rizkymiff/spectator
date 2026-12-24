@@ -35,6 +35,7 @@ final class NativeResponseAdapter implements ResponseAdapter
             $cookie->secure,
             $cookie->httpOnly,
         ];
+
         $method = $cookie->raw && method_exists($this->response, 'rawcookie') ? 'rawcookie' : 'cookie';
         if (method_exists($this->response, $method)) {
             try {
@@ -45,11 +46,13 @@ final class NativeResponseAdapter implements ResponseAdapter
                 // The method existence check above already protects the call.
             }
         }
+
         if ($cookie->raw && method_exists($this->response, 'rawcookie')) {
             $this->response->rawcookie(...$args);
 
             return;
         }
+
         if (! method_exists($this->response, 'cookie')) {
             throw new RuntimeException('Swoole response object does not support cookies.');
         }
@@ -74,6 +77,7 @@ final class NativeResponseAdapter implements ResponseAdapter
         if (! is_callable([$this->response, $method])) {
             throw new RuntimeException('Swoole response object does not support ' . $method . '.');
         }
+
         return call_user_func_array([$this->response, $method], $arguments);
     }
 }

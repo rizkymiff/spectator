@@ -26,5 +26,6 @@ final readonly class WorkerRequest
         public string $body = '',
         public array $post = [],
         public array $files = [],
-    ) {}
+    ) {
+    }
 }

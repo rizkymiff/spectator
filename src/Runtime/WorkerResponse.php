@@ -17,5 +17,6 @@ final readonly class WorkerResponse
         public array $headers = [],
         public array $cookies = [],
         public string $body = '',
-    ) {}
+    ) {
+    }
 }

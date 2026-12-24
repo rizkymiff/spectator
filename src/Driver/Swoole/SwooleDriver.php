@@ -26,9 +26,11 @@ final class SwooleDriver implements DriverInterface
     public function start(): int
     {
         $serverClass = $this->state->server === 'openswoole' ? 'OpenSwoole\\Http\\Server' : 'Swoole\\Http\\Server';
+
         if ($this->serverFactory === null && ! class_exists($serverClass)) {
             throw new RuntimeException('Missing server extension. Install ext-' . $this->state->server . '.');
         }
+
         if ($this->serverFactory !== null) {
             $server = ($this->serverFactory)($serverClass, $this->state->host, $this->state->port);
         } else {
@@ -36,6 +38,7 @@ final class SwooleDriver implements DriverInterface
             $sock = defined('SWOOLE_SOCK_TCP') ? SWOOLE_SOCK_TCP : 1;
             $server = new $serverClass($this->state->host, $this->state->port, $mode, $sock);
         }
+
         $this->invokeServer($server, 'set', [[
             'enable_coroutine' => false,
             'worker_num' => $this->state->workers,
@@ -43,14 +46,18 @@ final class SwooleDriver implements DriverInterface
         ]]);
         $pid = null;
         $handlers = [];
+
         $this->invokeServer($server, 'on', ['Start', function (object $server) use (&$pid): void {
             $pid = (int) ($server->master_pid ?? 0);
+
             $directory = dirname($this->state->pidFile);
             if (! is_dir($directory) && ! mkdir($directory, 0775, true) && ! is_dir($directory)) {
                 throw new RuntimeException('Unable to create pid directory.');
             }
+
             file_put_contents($this->state->pidFile, (string) $pid, LOCK_EX);
         }]);
+
         $this->invokeServer($server, 'on', ['Shutdown', function () use (&$pid): void {
             if (
                 $pid !== null
@@ -60,6 +67,7 @@ final class SwooleDriver implements DriverInterface
                 unlink($this->state->pidFile);
             }
         }]);
+
         $this->invokeServer(
             $server,
             'on',
@@ -85,6 +93,7 @@ final class SwooleDriver implements DriverInterface
                 }
             }],
         );
+
         $this->invokeServer(
             $server,
             'on',
@@ -100,12 +109,14 @@ final class SwooleDriver implements DriverInterface
 
                     return;
                 }
+
                 $raw = [];
                 foreach (['server', 'header', 'get', 'post', 'cookie', 'files'] as $key) {
                     $value = $request->{$key} ?? [];
                     $raw[$key] = is_array($value) ? $value : [];
                 }
                 $body = method_exists($request, 'rawContent') ? $request->rawContent() : '';
+
                 $handler->handle(
                     $raw,
                     is_string($body) ? $body : '',
@@ -116,6 +127,7 @@ final class SwooleDriver implements DriverInterface
                 );
             }],
         );
+
         return $this->invokeServer($server, 'start') === false ? 1 : 0;
     }
 
@@ -146,6 +158,7 @@ final class SwooleDriver implements DriverInterface
             if (! is_callable([$server, $method])) {
                 continue;
             }
+
             try {
                 if (call_user_func([$server, $method]) !== false) {
                     return;

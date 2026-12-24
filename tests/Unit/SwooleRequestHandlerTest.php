@@ -105,12 +105,16 @@ final class SwooleRequestHandlerTest extends TestCase
 
 final class HandlerRuntime extends WorkerRuntime
 {
-    public function __construct(private WorkerResponse|Throwable $result) {}
+    public function __construct(private WorkerResponse|Throwable $result)
+    {
+    }
+
     public function handle(WorkerRequest $request): WorkerResponse
     {
         if ($this->result instanceof Throwable) {
             throw $this->result;
         }
+
         return $this->result;
     }
 }

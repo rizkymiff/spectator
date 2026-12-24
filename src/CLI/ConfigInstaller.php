@@ -19,13 +19,16 @@ final class ConfigInstaller
 
             throw new InvalidArgumentException($message);
         }
+
         if (is_file($path) && ! $force) {
             return false;
         }
+
         $directory = dirname($path);
         if (! is_dir($directory) && ! mkdir($directory, 0775, true) && ! is_dir($directory)) {
             throw new RuntimeException('Unable to create app config directory.');
         }
+
         $content = sprintf(
             <<<'PHP'
             <?php
@@ -44,9 +47,11 @@ final class ConfigInstaller
             PHP,
             $server,
         );
+
         if (file_put_contents($path, $content, LOCK_EX) === false) {
             throw new RuntimeException('Unable to write app/Config/Spectator.php.');
         }
+
         return true;
     }
 }
