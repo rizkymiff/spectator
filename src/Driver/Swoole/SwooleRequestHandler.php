@@ -24,6 +24,10 @@ final class SwooleRequestHandler
             $this->writer->write($adapter, $response);
             return;
         } catch (DirtyWorkerException $e) {
+            log_message('error', 'Spectator worker is dirty; buffers restored: {buffersRestored}; cleanup errors: {errors}', [
+                'buffersRestored' => $e->buffersRestored ? 'yes' : 'no',
+                'errors' => implode('; ', $e->cleanupErrors),
+            ]);
             $response = $e->buffersRestored && $e->response !== null ? $e->response : $this->internalError();
         } catch (Throwable $e) {
             log_message('error', 'Spectator request failed: {message}', ['message' => $e->getMessage()]);

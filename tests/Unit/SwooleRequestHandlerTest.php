@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace RizkyMiff\Spectator\Tests\Unit;
 
 use PHPUnit\Framework\TestCase;
+use RizkyMiff\Spectator\Tests\Support\LogRecorder;
 use RizkyMiff\Spectator\Driver\Swoole\RequestMapper;
 use RizkyMiff\Spectator\Driver\Swoole\ResponseAdapter;
 use RizkyMiff\Spectator\Driver\Swoole\ResponseWriter;
@@ -35,9 +36,10 @@ final class SwooleRequestHandlerTest extends TestCase
 
     public function testUnrestoredBuffersDiscardResponseAndSend500BeforeRecycle(): void
     {
+        LogRecorder::reset();
         $adapter = new HandlerResponseAdapter();
         $response = new WorkerResponse(200, 'OK', [], [new WorkerCookie('sid', 'secret')], 'possibly-corrupt');
-        $handler = new SwooleRequestHandler(new HandlerRuntime(new DirtyWorkerException($response, false, ['drain: failed'])), new RequestMapper(), new ResponseWriter());
+        $handler = new SwooleRequestHandler(new HandlerRuntime(new DirtyWorkerException($response, false, ['drain: output buffers were not restored'])), new RequestMapper(), new ResponseWriter());
         $recycled = false;
 
         $handler->handle([], '', $adapter, static function () use (&$recycled): void { $recycled = true; });
@@ -46,6 +48,11 @@ final class SwooleRequestHandlerTest extends TestCase
         self::assertSame('Internal Server Error', $adapter->body);
         self::assertSame([], $adapter->cookies);
         self::assertTrue($recycled);
+        self::assertSame([[
+            'level' => 'error',
+            'message' => 'Spectator worker is dirty; buffers restored: {buffersRestored}; cleanup errors: {errors}',
+            'context' => ['buffersRestored' => 'no', 'errors' => 'drain: output buffers were not restored'],
+        ]], LogRecorder::entries());
     }
 
     public function testUnexpectedThrowableReturns500AndRecycles(): void
