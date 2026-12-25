@@ -139,6 +139,9 @@ class WorkerRuntime
                 if (session_status() === PHP_SESSION_ACTIVE) {
                     session_write_close();
                 }
+
+                unset($_SESSION);
+                session_id('');
             },
             'database' => static function (): void {
                 DatabaseConfig::cleanupForWorkerMode();

@@ -51,6 +51,19 @@ $routes->get('leaky-session', static function () {
     return service('response')->setBody(session_status() === PHP_SESSION_ACTIVE ? 'active' : 'inactive');
 });
 
+$routes->get('session-set', static function () {
+    service('session')->set('spectator-session-probe', 'uncommitted');
+
+    return service('response')->setBody('set');
+});
+
+$routes->get('session-state', static function () {
+    return service('response')->setJSON([
+        'probe' => $_SESSION['spectator-session-probe'] ?? null,
+        'sessionId' => session_id(),
+    ]);
+});
+
 $routes->get('uncommitted-transaction', static function () {
     $db = db_connect('tests');
     $db->query('CREATE TABLE IF NOT EXISTS spectator_transaction_probe (value INTEGER NOT NULL)');
