@@ -14,21 +14,26 @@ final class ResponseBridge
     public function build(ResponseInterface $response, string $capturedOutput = ''): WorkerResponse
     {
         $headers = [];
+
         foreach ($response->headers() as $name => $header) {
             $values = is_array($header) ? $header : [$header];
             $lines = [];
+
             foreach ($values as $value) {
                 $headerValue = $value->getValue();
+
                 foreach (is_array($headerValue) ? $headerValue : [$headerValue] as $line) {
                     if (is_scalar($line)) {
                         $lines[] = (string) $line;
                     }
                 }
             }
+
             $headers[strtolower((string) $name)] = implode(', ', $lines);
         }
 
         $cookies = [];
+
         foreach ($response->getCookies() as $cookie) {
             $cookies[] = new WorkerCookie(
                 $cookie->getPrefixedName(),
@@ -44,6 +49,7 @@ final class ResponseBridge
         }
 
         $body = (string) $response->getBody();
+
         if ($capturedOutput !== '' && $capturedOutput !== $body) {
             $body = $capturedOutput . $body;
         }

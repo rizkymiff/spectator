@@ -11,17 +11,23 @@ if (! isset($argv[1])) {
 
 try {
     $rawState = file_get_contents($argv[1]);
+
     if ($rawState === false) {
         throw new RuntimeException('Unable to read Spectator runtime state.');
     }
+
     $stateData = json_decode($rawState, true, 512, JSON_THROW_ON_ERROR);
+
     if (! is_array($stateData) || ! is_string($stateData['projectRoot'] ?? null)) {
         throw new RuntimeException('Invalid Spectator runtime project root.');
     }
+
     $autoload = rtrim($stateData['projectRoot'], '/\\') . '/vendor/autoload.php';
+
     if (! is_file($autoload)) {
         throw new RuntimeException('Application Composer autoloader was not found.');
     }
+
     require $autoload;
     $runtime = SpectatorRuntime::fromStateFile($argv[1]);
     exit($runtime->getRunner()->run());

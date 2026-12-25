@@ -30,6 +30,7 @@ final class RequestBridge
         $server['REQUEST_URI'] = $requestUri;
         $server['QUERY_STRING'] = $queryString;
         $server['SERVER_PROTOCOL'] = 'HTTP/' . $request->protocolVersion;
+
         foreach ($request->headers as $name => $value) {
             $key = strtoupper(str_replace('-', '_', $name));
             $server[$key === 'CONTENT_TYPE' || $key === 'CONTENT_LENGTH' ? $key : 'HTTP_' . $key] = $value;
@@ -49,9 +50,11 @@ final class RequestBridge
         $globals->setGlobalArray('request', $this->normalizeGlobal($requestGlobals));
 
         $config = config(App::class);
+
         if (! $config instanceof App) {
             throw new \RuntimeException('CI4 returned an invalid application config.');
         }
+
         $scheme = is_string($server['REQUEST_SCHEME'] ?? null) ? $server['REQUEST_SCHEME'] : 'http';
         $host = is_string($server['HTTP_HOST'] ?? null) ? $server['HTTP_HOST'] : 'localhost';
         $uri = new URI($scheme . '://' . $host . $requestUri);
@@ -59,9 +62,11 @@ final class RequestBridge
         $incoming = new IncomingRequest($config, $uri, $request->body, new UserAgent());
         $incoming->setMethod(strtoupper($request->method));
         $incoming->setProtocolVersion($request->protocolVersion);
+
         foreach ($request->headers as $name => $value) {
             $incoming->setHeader($name, $value);
         }
+
         $incoming->setGlobal('get', $request->query);
         $incoming->setGlobal('post', $request->post);
         $incoming->setGlobal('cookie', $request->cookies);
@@ -94,6 +99,7 @@ final class RequestBridge
         }
 
         $globals = Services::superglobals();
+
         foreach (['server', 'get', 'post', 'cookie', 'files', 'request'] as $name) {
             $this->serviceGlobals[$name] = match ($name) {
                 'server' => $globals->getServerArray(),
@@ -104,6 +110,7 @@ final class RequestBridge
                 default => $globals->getRequestArray(),
             };
         }
+
         $this->snapshotted = true;
     }
 
@@ -114,8 +121,10 @@ final class RequestBridge
     private function normalizeGlobal(array $values): array
     {
         $normalized = [];
+
         foreach ($values as $key => $value) {
             $key = (string) $key;
+
             if (is_array($value) || is_int($value) || is_float($value) || is_string($value)) {
                 $normalized[$key] = $value;
             } elseif (is_bool($value)) {

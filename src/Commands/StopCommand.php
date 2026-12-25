@@ -21,9 +21,11 @@ final class StopCommand extends BaseCommand
         try {
             $manager = new ProcessManager();
             $config = config(\Config\Spectator::class);
+
             if (! $config instanceof \Config\Spectator) {
                 throw new \RuntimeException('CI4 returned an invalid Spectator config.');
             }
+
             $path = $config->pidFile;
             $pid = $manager->readPid(str_starts_with($path, '/') ? $path : ROOTPATH . $path);
             $entryPoint = dirname(__DIR__, 2) . '/bin/spectator-swoole-server.php';
@@ -39,6 +41,7 @@ final class StopCommand extends BaseCommand
             if (! $manager->signal($pid, defined('SIGTERM') ? SIGTERM : 15)) {
                 throw new \RuntimeException('Unable to send SIGTERM to Spectator.');
             }
+
             CLI::write('Stopping Spectator (pid ' . $pid . ').');
 
             return 0;

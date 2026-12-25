@@ -16,8 +16,8 @@ use Throwable;
 final class SwooleRunner implements RunnerInterface
 {
     /**
-     * @param Closure(): mixed                            $application
-     * @param Closure(string, string, int): object|null   $serverFactory
+     * @param Closure(): mixed $application
+     * @param Closure(string, string, int): object|null $serverFactory
      */
     public function __construct(
         private RuntimeState $state,
@@ -55,6 +55,7 @@ final class SwooleRunner implements RunnerInterface
             $pid = (int) ($server->master_pid ?? 0);
 
             $directory = dirname($this->state->pidFile);
+
             if (! is_dir($directory) && ! mkdir($directory, 0775, true) && ! is_dir($directory)) {
                 throw new RuntimeException('Unable to create pid directory.');
             }
@@ -78,9 +79,11 @@ final class SwooleRunner implements RunnerInterface
             ['WorkerStart', function (object $server, int $workerId) use (&$handlers): void {
                 try {
                     $app = ($this->application)();
+
                     if (! $app instanceof CodeIgniter) {
                         throw new RuntimeException('Worker boot callback must return CodeIgniter.');
                     }
+
                     $app->setContext('web');
                     $handlers[$workerId] = new SwooleRequestHandler(
                         new WorkerRuntime($app),
@@ -105,6 +108,7 @@ final class SwooleRunner implements RunnerInterface
                 $rawWorkerId = $server->worker_id ?? null;
                 $workerId = is_int($rawWorkerId) ? $rawWorkerId : null;
                 $handler = $handlers[$workerId] ?? null;
+
                 if (! $handler instanceof SwooleRequestHandler) {
                     if (is_callable([$response, 'status']) && is_callable([$response, 'end'])) {
                         call_user_func([$response, 'status'], 503);
@@ -115,10 +119,12 @@ final class SwooleRunner implements RunnerInterface
                 }
 
                 $raw = [];
+
                 foreach (['server', 'header', 'get', 'post', 'cookie', 'files'] as $key) {
                     $value = $request->{$key} ?? [];
                     $raw[$key] = is_array($value) ? $value : [];
                 }
+
                 $body = method_exists($request, 'rawContent') ? $request->rawContent() : '';
 
                 $handler->handle(
@@ -142,6 +148,7 @@ final class SwooleRunner implements RunnerInterface
                 if (call_user_func([$server, 'stop'], $workerId, true) !== false) {
                     return;
                 }
+
                 throw new RuntimeException('stop() returned false.');
             } catch (Throwable $e) {
                 log_message(
@@ -167,6 +174,7 @@ final class SwooleRunner implements RunnerInterface
                 if ($server->$method() !== false) {
                     return;
                 }
+
                 throw new RuntimeException($method . '() returned false.');
             } catch (Throwable $e) {
                 log_message(
@@ -186,6 +194,7 @@ final class SwooleRunner implements RunnerInterface
         if (! is_callable([$server, $method])) {
             throw new RuntimeException('Swoole server does not support ' . $method . '.');
         }
+
         return $server->$method(...$arguments);
     }
 }

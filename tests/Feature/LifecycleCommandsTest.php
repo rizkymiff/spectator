@@ -34,9 +34,11 @@ final class LifecycleCommandsTest extends FeatureTestCase
         }
 
         $directory = WRITEPATH . 'spectator';
+
         if (! is_dir($directory) && ! mkdir($directory, 0775, true) && ! is_dir($directory)) {
             throw new RuntimeException('Unable to create lifecycle fixture directory.');
         }
+
         $stateFile = $directory . '/runtime.json';
         $pidFile = ROOTPATH . 'writable/spectator.pid';
         $entryPoint = dirname(__DIR__, 2) . '/bin/spectator-swoole-server.php';
@@ -46,9 +48,11 @@ final class LifecycleCommandsTest extends FeatureTestCase
             [0 => ['pipe', 'r'], 1 => ['file', '/dev/null', 'w'], 2 => ['file', '/dev/null', 'w']],
             $pipes,
         );
+
         if (! is_resource($process)) {
             self::fail('Unable to start lifecycle fake server.');
         }
+
         fclose($pipes[0]);
 
         try {
@@ -61,9 +65,11 @@ final class LifecycleCommandsTest extends FeatureTestCase
             self::assertSame(0, (new StopCommand(service('logger'), service('commands')))->run([]));
         } finally {
             $status = proc_get_status($process);
+
             if ($status['running']) {
                 proc_terminate($process);
             }
+
             proc_close($process);
             @unlink($pidFile);
             @unlink($stateFile);

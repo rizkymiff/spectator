@@ -17,9 +17,9 @@ use RuntimeException;
 final class SpectatorRuntime
 {
     /**
-     * @param Closure(array<string, mixed>): CodeIgniter   $application
-     * @param array<string, mixed>                         $context
-     * @param Closure(string, string, int): object|null    $serverFactory
+     * @param Closure(array<string, mixed>): CodeIgniter $application
+     * @param array<string, mixed> $context
+     * @param Closure(string, string, int): object|null $serverFactory
      */
     public function __construct(
         private RuntimeState $state,
@@ -40,6 +40,7 @@ final class SpectatorRuntime
 
         $application = static function (array $context): CodeIgniter {
             $paths = $context['paths'] ?? null;
+
             if (! $paths instanceof Paths) {
                 throw new RuntimeException('Spectator application context is missing paths.');
             }

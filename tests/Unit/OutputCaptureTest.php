@@ -51,6 +51,7 @@ final class OutputCaptureTest extends TestCase
         while (ob_get_level() > $baseline) {
             ob_end_flush();
         }
+
         ob_start(static fn ($buffer) => $buffer);
         echo 'after';
 

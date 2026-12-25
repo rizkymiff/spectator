@@ -13,6 +13,7 @@ final class ProcessManager
     public function runForeground(array $command, string $cwd): int
     {
         $process = proc_open($command, [0 => STDIN, 1 => STDOUT, 2 => STDERR], $pipes, $cwd);
+
         if (! is_resource($process)) {
             throw new RuntimeException('Unable to start Spectator server process.');
         }
@@ -33,6 +34,7 @@ final class ProcessManager
             $pipes,
             $cwd,
         );
+
         if (! is_resource($process)) {
             throw new RuntimeException('Unable to start detached Spectator server process.');
         }
@@ -81,9 +83,11 @@ final class ProcessManager
         $deadline = microtime(true) + ($timeoutMs / 1000);
         do {
             $pid = $this->readPid($pidFile);
+
             if ($pid !== null && $this->isRunning($pid, $entryPoint, $stateFile)) {
                 return $pid;
             }
+
             usleep(50_000);
         } while (microtime(true) < $deadline);
 
@@ -93,11 +97,14 @@ final class ProcessManager
     private function isSpectatorProcess(int $pid, string $entryPoint, string $stateFile): bool
     {
         $procFile = '/proc/' . $pid . '/cmdline';
+
         if (is_readable($procFile)) {
             $commandLine = file_get_contents($procFile);
+
             if ($commandLine === false) {
                 return false;
             }
+
             $commandLine = str_replace("\0", ' ', trim($commandLine, "\0"));
         } else {
             $process = proc_open(

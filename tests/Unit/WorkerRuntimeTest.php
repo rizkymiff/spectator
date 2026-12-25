@@ -83,6 +83,7 @@ final class WorkerRuntimeTest extends TestCase
     public function testResetsConfiguredEventListenersBetweenRequests(): void
     {
         $cleanup = new \ReflectionMethod(Events::class, 'cleanupForWorkerMode');
+
         if ($cleanup->getNumberOfParameters() === 0) {
             self::markTestSkipped('CodeIgniter 4.7.0 has no resetEventListeners support.');
         }
@@ -125,6 +126,7 @@ final class WorkerRuntimeTest extends TestCase
             ->onlyMethods(['resetForWorkerMode', 'setContext', 'setRequest', 'run'])
             ->getMock();
         $app->expects(self::once())->method('resetForWorkerMode');
+
         if ($throwInHandler) {
             $app->expects(self::once())->method('run')->willThrowException($exception);
         } else {
@@ -192,12 +194,14 @@ final class FailingRenderWorkerRuntime extends TestWorkerRuntime
         \RizkyMiff\Spectator\Runtime\OutputCapture $capture,
     ): array {
         $steps = parent::cleanupSteps($bridge, $capture);
+
         foreach ($steps as $name => $cleanup) {
             $steps[$name] = function () use ($name, $cleanup): void {
                 $cleanup();
                 $this->completedSteps[] = $name;
             };
         }
+
         return $steps;
     }
 }
@@ -228,12 +232,14 @@ final class FailingReconnectWorkerRuntime extends TestWorkerRuntime
         \RizkyMiff\Spectator\Runtime\OutputCapture $capture,
     ): array {
         $steps = parent::cleanupSteps($bridge, $capture);
+
         foreach ($steps as $name => $cleanup) {
             $steps[$name] = function () use ($name, $cleanup): void {
                 $cleanup();
                 $this->completedSteps[] = $name;
             };
         }
+
         return $steps;
     }
 }

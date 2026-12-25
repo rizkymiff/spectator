@@ -20,9 +20,11 @@ final class StatusCommand extends BaseCommand
     {
         try {
             $config = config(\Config\Spectator::class);
+
             if (! $config instanceof \Config\Spectator) {
                 throw new \RuntimeException('CI4 returned an invalid Spectator config.');
             }
+
             $path = $config->pidFile;
             $path = str_starts_with($path, '/') ? $path : ROOTPATH . $path;
             $manager = new ProcessManager();
@@ -39,6 +41,7 @@ final class StatusCommand extends BaseCommand
             if (is_file($path)) {
                 @unlink($path);
             }
+
             CLI::write('Spectator is not running.');
 
             return 0;

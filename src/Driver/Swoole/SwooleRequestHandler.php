@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace RizkyMiff\Spectator\Driver\Swoole;
 
 use RizkyMiff\Spectator\Runtime\DirtyWorkerException;
-use RizkyMiff\Spectator\Runtime\WorkerRequest;
 use RizkyMiff\Spectator\Runtime\WorkerResponse;
 use RizkyMiff\Spectator\Runtime\WorkerRuntime;
 use Throwable;
@@ -49,11 +48,16 @@ final class SwooleRequestHandler
         } catch (Throwable $e) {
             log_message('error', 'Spectator response write failed: {message}', ['message' => $e->getMessage()]);
         } finally {
-            try {
-                $recycle();
-            } catch (Throwable $e) {
-                log_message('error', 'Spectator worker recycle failed: {message}', ['message' => $e->getMessage()]);
-            }
+            $this->recycle($recycle);
+        }
+    }
+
+    private function recycle(callable $recycle): void
+    {
+        try {
+            $recycle();
+        } catch (Throwable $e) {
+            log_message('error', 'Spectator worker recycle failed: {message}', ['message' => $e->getMessage()]);
         }
     }
 

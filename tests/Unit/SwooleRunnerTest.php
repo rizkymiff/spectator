@@ -188,15 +188,19 @@ final class ThrowingStopSwooleServer
     public function stop(int $workerId, bool $reload = false): void
     {
         $this->stoppedWorkers[] = [$workerId, $reload];
+
         throw new RuntimeException('stop failed');
     }
+
     public function reload(): void
     {
         $this->reloadCalls++;
+
         if ($this->throwOnReload) {
             throw new RuntimeException('reload failed');
         }
     }
+
     public function shutdown(): void
     {
         $this->shutdownCalls++;

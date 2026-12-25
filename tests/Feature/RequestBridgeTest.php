@@ -13,6 +13,7 @@ final class RequestBridgeTest extends FeatureTestCase
     public function testMapsRequestAndMirrorsServerQueryBodyAndHeaders(): void
     {
         $bridge = new RequestBridge();
+
         try {
             $incoming = $bridge->build(new WorkerRequest(
                 'POST', '/items', '1.1',
