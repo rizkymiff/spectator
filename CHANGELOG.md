@@ -4,6 +4,16 @@ All notable changes to Spectator are documented here. Entries are grouped by rel
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-26
+
+### Changed
+
+- Internal: boot workers through `SpectatorRuntime` and run servers through `RunnerInterface`; public commands and configuration are unchanged.
+
+### Fixed
+
+- Clear `$_SESSION` and reset the session ID between worker requests so session state does not leak into the next request handled by the same worker.
+
 ## [1.0.0] - 2026-12-24
 
 Initial release.
