@@ -25,6 +25,7 @@ final class ConfigInstaller
         }
 
         $directory = dirname($path);
+
         if (! is_dir($directory) && ! mkdir($directory, 0775, true) && ! is_dir($directory)) {
             throw new RuntimeException('Unable to create app config directory.');
         }

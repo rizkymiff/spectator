@@ -14,6 +14,7 @@ class Services extends \CodeIgniter\Config\Services
 
         $service = new \stdClass();
         $service->count = 0;
+
         return $service;
     }
 
@@ -25,6 +26,7 @@ class Services extends \CodeIgniter\Config\Services
 
         $service = new \stdClass();
         $service->value = null;
+
         return $service;
     }
 }

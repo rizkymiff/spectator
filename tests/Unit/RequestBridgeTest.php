@@ -44,6 +44,7 @@ final class RequestBridgeTest extends TestCase
         );
         Services::injectMock('superglobals', $superglobals);
         $bridge = new RequestBridge();
+
         try {
             $incoming = $bridge->build(new WorkerRequest(
                 'POST',
@@ -87,16 +88,19 @@ final class RequestBridgeTest extends TestCase
             self::assertSame($baseline['server'], $superglobals->getServerArray());
         } finally {
             $bridge->restore();
+
             if ($previousServices['request'] === null) {
                 Services::resetSingle('request');
             } else {
                 Services::override('request', $previousServices['request']);
             }
+
             if ($previousServices['uri'] === null) {
                 Services::resetSingle('uri');
             } else {
                 Services::override('uri', $previousServices['uri']);
             }
+
             if ($previousServices['superglobals'] === null) {
                 Services::resetSingle('superglobals');
             } else {

@@ -26,6 +26,7 @@ final class SpectatorConfigTest extends FeatureTestCase
         if (method_exists(Boot::class, 'isWorkerMode')) {
             self::assertTrue(Boot::isWorkerMode());
         }
+
         self::assertSame('testing', ENVIRONMENT);
         self::assertSame($this->app, service('codeigniter'));
     }

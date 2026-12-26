@@ -41,6 +41,7 @@ final class ReloadCommand extends BaseCommand
             if (! $manager->signal($pid, defined('SIGUSR1') ? SIGUSR1 : 10)) {
                 throw new \RuntimeException('Unable to send reload signal to Spectator.');
             }
+
             CLI::write('Reload signal sent to Spectator (pid ' . $pid . ').');
 
             return 0;

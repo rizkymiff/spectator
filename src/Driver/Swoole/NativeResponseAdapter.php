@@ -37,6 +37,7 @@ final class NativeResponseAdapter implements ResponseAdapter
         ];
 
         $method = $cookie->raw && method_exists($this->response, 'rawcookie') ? 'rawcookie' : 'cookie';
+
         if (method_exists($this->response, $method)) {
             try {
                 if ((new \ReflectionMethod($this->response, $method))->getNumberOfParameters() >= 8) {
@@ -56,6 +57,7 @@ final class NativeResponseAdapter implements ResponseAdapter
         if (! method_exists($this->response, 'cookie')) {
             throw new RuntimeException('Swoole response object does not support cookies.');
         }
+
         $this->response->cookie(...$args);
     }
 

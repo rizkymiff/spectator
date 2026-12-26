@@ -7,23 +7,26 @@ namespace RizkyMiff\Spectator\Driver\Swoole;
 use Closure;
 use CodeIgniter\CodeIgniter;
 use RizkyMiff\Spectator\CLI\RuntimeState;
-use RizkyMiff\Spectator\Driver\DriverInterface;
+use RizkyMiff\Spectator\Runtime\RunnerInterface;
 use RizkyMiff\Spectator\Runtime\WorkerRuntime;
 use RuntimeException;
 use Throwable;
 
 /** @internal */
-final class SwooleDriver implements DriverInterface
+final class SwooleRunner implements RunnerInterface
 {
-    /** @param Closure(string, string, int): object|null $serverFactory */
+    /**
+     * @param Closure(): mixed $application
+     * @param Closure(string, string, int): object|null $serverFactory
+     */
     public function __construct(
         private RuntimeState $state,
-        private Closure $boot,
+        private Closure $application,
         private ?Closure $serverFactory = null,
     ) {
     }
 
-    public function start(): int
+    public function run(): int
     {
         /** @var class-string $serverClass */
         $serverClass = $this->state->server === 'openswoole' ? 'OpenSwoole\\Http\\Server' : 'Swoole\\Http\\Server';
@@ -52,6 +55,7 @@ final class SwooleDriver implements DriverInterface
             $pid = (int) ($server->master_pid ?? 0);
 
             $directory = dirname($this->state->pidFile);
+
             if (! is_dir($directory) && ! mkdir($directory, 0775, true) && ! is_dir($directory)) {
                 throw new RuntimeException('Unable to create pid directory.');
             }
@@ -74,10 +78,12 @@ final class SwooleDriver implements DriverInterface
             'on',
             ['WorkerStart', function (object $server, int $workerId) use (&$handlers): void {
                 try {
-                    $app = ($this->boot)();
+                    $app = ($this->application)();
+
                     if (! $app instanceof CodeIgniter) {
                         throw new RuntimeException('Worker boot callback must return CodeIgniter.');
                     }
+
                     $app->setContext('web');
                     $handlers[$workerId] = new SwooleRequestHandler(
                         new WorkerRuntime($app),
@@ -102,6 +108,7 @@ final class SwooleDriver implements DriverInterface
                 $rawWorkerId = $server->worker_id ?? null;
                 $workerId = is_int($rawWorkerId) ? $rawWorkerId : null;
                 $handler = $handlers[$workerId] ?? null;
+
                 if (! $handler instanceof SwooleRequestHandler) {
                     if (is_callable([$response, 'status']) && is_callable([$response, 'end'])) {
                         call_user_func([$response, 'status'], 503);
@@ -112,10 +119,12 @@ final class SwooleDriver implements DriverInterface
                 }
 
                 $raw = [];
+
                 foreach (['server', 'header', 'get', 'post', 'cookie', 'files'] as $key) {
                     $value = $request->{$key} ?? [];
                     $raw[$key] = is_array($value) ? $value : [];
                 }
+
                 $body = method_exists($request, 'rawContent') ? $request->rawContent() : '';
 
                 $handler->handle(
@@ -139,6 +148,7 @@ final class SwooleDriver implements DriverInterface
                 if (call_user_func([$server, 'stop'], $workerId, true) !== false) {
                     return;
                 }
+
                 throw new RuntimeException('stop() returned false.');
             } catch (Throwable $e) {
                 log_message(
@@ -164,6 +174,7 @@ final class SwooleDriver implements DriverInterface
                 if ($server->$method() !== false) {
                     return;
                 }
+
                 throw new RuntimeException($method . '() returned false.');
             } catch (Throwable $e) {
                 log_message(
@@ -183,6 +194,7 @@ final class SwooleDriver implements DriverInterface
         if (! is_callable([$server, $method])) {
             throw new RuntimeException('Swoole server does not support ' . $method . '.');
         }
+
         return $server->$method(...$arguments);
     }
 }

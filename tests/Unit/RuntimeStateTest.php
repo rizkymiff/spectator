@@ -26,6 +26,7 @@ final class RuntimeStateTest extends TestCase
             50,
         );
         $path = sys_get_temp_dir() . '/spectator-state-' . uniqid('', true) . '.json';
+
         try {
             $state->write($path);
             $loaded = RuntimeState::fromFile($path);
@@ -49,6 +50,7 @@ final class RuntimeStateTest extends TestCase
         $path = tempnam(sys_get_temp_dir(), 'spectator-state-');
         self::assertNotFalse($path);
         file_put_contents($path, '{');
+
         try {
             $this->expectException(RuntimeException::class);
             RuntimeState::fromFile($path);

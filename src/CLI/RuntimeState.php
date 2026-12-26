@@ -51,6 +51,7 @@ final readonly class RuntimeState
     ): self {
         $root = rtrim($projectRoot, DIRECTORY_SEPARATOR);
         $pid = $config->pidFile;
+
         if (! str_starts_with($pid, DIRECTORY_SEPARATOR)) {
             $pid = $root . DIRECTORY_SEPARATOR . $pid;
         }
@@ -70,6 +71,7 @@ final readonly class RuntimeState
     public function write(string $path): void
     {
         $json = json_encode(get_object_vars($this), JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT);
+
         if (file_put_contents($path, $json . PHP_EOL, LOCK_EX) === false) {
             throw new RuntimeException('Unable to write Spectator runtime state.');
         }
@@ -78,6 +80,7 @@ final readonly class RuntimeState
     public static function fromFile(string $path): self
     {
         $raw = file_get_contents($path);
+
         if ($raw === false) {
             throw new RuntimeException('Unable to read Spectator runtime state: ' . $path);
         }
@@ -97,6 +100,7 @@ final readonly class RuntimeState
         $pidFile = $state['pidFile'] ?? null;
         $projectRoot = $state['projectRoot'] ?? null;
         $pathsFile = $state['pathsFile'] ?? null;
+
         if (
             ! is_string($server)
             || ! is_string($host)
@@ -110,6 +114,7 @@ final readonly class RuntimeState
         $port = $state['port'] ?? null;
         $workers = $state['workers'] ?? null;
         $maxRequests = $state['maxRequests'] ?? null;
+
         if (! is_int($port) || ! is_int($workers) || ! is_int($maxRequests)) {
             throw new RuntimeException('Invalid Spectator runtime state.');
         }

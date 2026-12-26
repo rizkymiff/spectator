@@ -15,6 +15,7 @@ if (! function_exists('config')) {
     function config(string $name): object
     {
         $class = str_contains($name, '\\') ? $name : 'Config\\' . $name;
+
         return (new ReflectionClass($class))->newInstanceWithoutConstructor();
     }
 }

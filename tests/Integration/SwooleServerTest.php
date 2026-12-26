@@ -22,9 +22,11 @@ final class SwooleServerTest extends TestCase
         $server = class_exists('OpenSwoole\\Http\\Server') ? 'openswoole' : 'swoole';
         $port = $this->ephemeralPort();
         $runtimeDirectory = dirname(__DIR__) . '/Fixture/runtime/writable';
+
         if (! is_dir($runtimeDirectory) && ! mkdir($runtimeDirectory, 0775, true) && ! is_dir($runtimeDirectory)) {
             self::fail('Unable to create integration runtime directory.');
         }
+
         $pidFile = $runtimeDirectory . '/integration-' . getmypid() . '.pid';
         $stateFile = $runtimeDirectory . '/integration-' . getmypid() . '.json';
         $state = new RuntimeState(
@@ -50,6 +52,7 @@ final class SwooleServerTest extends TestCase
             @unlink($stateFile);
             self::fail('Unable to start the Spectator server process.');
         }
+
         fclose($pipes[0]);
 
         try {
@@ -75,9 +78,11 @@ final class SwooleServerTest extends TestCase
             self::assertSame('hello', $this->request($port, '/hello')['body']);
         } finally {
             $status = proc_get_status($process);
+
             if ($status['running']) {
                 proc_terminate($process, defined('SIGTERM') ? SIGTERM : 15);
             }
+
             proc_close($process);
             @unlink($stateFile);
             @unlink($pidFile);
@@ -87,14 +92,18 @@ final class SwooleServerTest extends TestCase
     private function ephemeralPort(): int
     {
         $socket = stream_socket_server('tcp://127.0.0.1:0', $errorCode, $errorMessage);
+
         if ($socket === false) {
             throw new RuntimeException($errorMessage, $errorCode);
         }
+
         $address = stream_socket_get_name($socket, false);
         fclose($socket);
+
         if (! is_string($address) || ! str_contains($address, ':')) {
             throw new RuntimeException('Unable to determine ephemeral server port.');
         }
+
         return (int) substr($address, strrpos($address, ':') + 1);
     }
 
@@ -102,35 +111,45 @@ final class SwooleServerTest extends TestCase
     private function request(int $port, string $path): array
     {
         $socket = stream_socket_client('tcp://127.0.0.1:' . $port, $errorCode, $errorMessage, 2);
+
         if ($socket === false) {
             throw new RuntimeException('Unable to connect to integration server: ' . $errorMessage, $errorCode);
         }
+
         stream_set_timeout($socket, 3);
         fwrite($socket, "GET " . $path . " HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n");
         $response = stream_get_contents($socket);
         fclose($socket);
+
         if (! is_string($response) || ! preg_match('/^HTTP\/\S+ (\d+)/', $response, $matches)) {
             throw new RuntimeException('Malformed HTTP response from integration server.');
         }
+
         [$head, $body] = array_pad(explode("\r\n\r\n", $response, 2), 2, '');
+
         if (stripos($head, 'Transfer-Encoding: chunked') !== false) {
             $body = $this->decodeChunks($body);
         }
+
         return ['status' => (int) $matches[1], 'body' => $body];
     }
 
     private function decodeChunks(string $body): string
     {
         $decoded = '';
+
         while (($lineEnd = strpos($body, "\r\n")) !== false) {
             $size = hexdec(explode(';', substr($body, 0, $lineEnd), 2)[0]);
             $body = substr($body, $lineEnd + 2);
+
             if ($size === 0 || strlen($body) < $size + 2) {
                 break;
             }
+
             $decoded .= substr($body, 0, $size);
             $body = substr($body, $size + 2);
         }
+
         return $decoded;
     }
 
@@ -141,16 +160,20 @@ final class SwooleServerTest extends TestCase
         do {
             if (is_file($pidFile)) {
                 $socket = @stream_socket_client('tcp://' . $host . ':' . $port, $errorCode, $errorMessage, 0.2);
+
                 if ($socket !== false) {
                     fclose($socket);
+
                     return;
                 }
             }
+
             if (! proc_get_status($process)['running']) {
                 throw new RuntimeException(
                     'Server process exited during startup: ' . (string) @file_get_contents($logFile),
                 );
             }
+
             usleep(50_000);
         } while (microtime(true) < $deadline);
 

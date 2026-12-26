@@ -13,6 +13,7 @@ final class ProcessManagerTest extends TestCase
     {
         $path = tempnam(sys_get_temp_dir(), 'spectator-pid-');
         self::assertNotFalse($path);
+
         try {
             $manager = new ProcessManager();
             self::assertNull($manager->readPid($path));
@@ -69,6 +70,7 @@ final class ProcessManagerTest extends TestCase
             foreach ($pipes as $pipe) {
                 fclose($pipe);
             }
+
             proc_terminate($process);
             proc_close($process);
             unlink($entryPoint);

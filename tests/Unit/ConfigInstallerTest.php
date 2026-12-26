@@ -16,6 +16,7 @@ final class ConfigInstallerTest extends TestCase
         mkdir($directory);
         $path = $directory . '/Spectator.php';
         file_put_contents($path, 'keep');
+
         try {
             $installer = new ConfigInstaller();
             self::assertFalse($installer->install('swoole', $path));

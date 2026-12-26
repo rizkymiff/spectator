@@ -23,6 +23,7 @@ final class StartCommand extends BaseCommand
     {
         try {
             $config = config(\Config\Spectator::class);
+
             if (! $config instanceof \Config\Spectator) {
                 throw new RuntimeException('CI4 returned an invalid Spectator config.');
             }
@@ -42,6 +43,7 @@ final class StartCommand extends BaseCommand
             }
 
             $directory = WRITEPATH . 'spectator';
+
             if (! is_dir($directory) && ! mkdir($directory, 0775, true) && ! is_dir($directory)) {
                 throw new RuntimeException('Unable to create writable/spectator directory.');
             }
@@ -55,6 +57,7 @@ final class StartCommand extends BaseCommand
             if (CLI::getOption('daemon') !== null) {
                 $manager->spawnDetached($command, ROOTPATH);
                 $pid = $manager->waitForPidFile($state->pidFile, $entryPoint, $stateFile);
+
                 if ($pid === null) {
                     throw new RuntimeException('Spectator server did not start before the timeout.');
                 }

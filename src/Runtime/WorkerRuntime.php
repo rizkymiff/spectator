@@ -48,34 +48,9 @@ class WorkerRuntime
                 $response = $responseBridge->build($result, $capture->drain());
             }
         } catch (Throwable $e) {
-            try {
-                $result = $this->renderException($e);
-                $response = $responseBridge->build($result, $capture->drain());
-            } catch (Throwable $renderError) {
-                $errors[] = 'exception-handler: ' . $renderError->getMessage();
-                log_message(
-                    'error',
-                    'Spectator exception rendering failed: {message}',
-                    ['message' => $renderError->getMessage()],
-                );
-            }
+            $response = $this->renderFailure($e, $capture, $responseBridge, $errors);
         } finally {
-            foreach ($this->cleanupSteps($bridge, $capture) as $step => $cleanup) {
-                try {
-                    $cleanup();
-                } catch (Throwable $e) {
-                    $errors[] = $step . ': ' . $e->getMessage();
-                    log_message(
-                        'error',
-                        'Spectator cleanup step {step} failed: {message}',
-                        ['step' => $step, 'message' => $e->getMessage()],
-                    );
-                }
-            }
-
-            if (! $capture->restored()) {
-                $errors[] = 'drain: output buffers were not restored';
-            }
+            $this->cleanup($bridge, $capture, $errors);
         }
 
         if ($errors !== [] || $response === null) {
@@ -102,6 +77,52 @@ class WorkerRuntime
         return Services::response();
     }
 
+    /**
+     * @param list<string> $errors
+     */
+    private function cleanup(RequestBridge $bridge, OutputCapture $capture, array &$errors): void
+    {
+        foreach ($this->cleanupSteps($bridge, $capture) as $step => $cleanup) {
+            try {
+                $cleanup();
+            } catch (Throwable $e) {
+                $errors[] = $step . ': ' . $e->getMessage();
+                log_message(
+                    'error',
+                    'Spectator cleanup step {step} failed: {message}',
+                    ['step' => $step, 'message' => $e->getMessage()],
+                );
+            }
+        }
+
+        if (! $capture->restored()) {
+            $errors[] = 'drain: output buffers were not restored';
+        }
+    }
+
+    /**
+     * @param list<string> $errors
+     */
+    private function renderFailure(
+        Throwable $exception,
+        OutputCapture $capture,
+        ResponseBridge $responseBridge,
+        array &$errors,
+    ): ?WorkerResponse {
+        try {
+            return $responseBridge->build($this->renderException($exception), $capture->drain());
+        } catch (Throwable $renderError) {
+            $errors[] = 'exception-handler: ' . $renderError->getMessage();
+            log_message(
+                'error',
+                'Spectator exception rendering failed: {message}',
+                ['message' => $renderError->getMessage()],
+            );
+
+            return null;
+        }
+    }
+
     /** @return array<string, callable(): void> */
     protected function cleanupSteps(RequestBridge $bridge, OutputCapture $capture): array
     {
@@ -118,6 +139,9 @@ class WorkerRuntime
                 if (session_status() === PHP_SESSION_ACTIVE) {
                     session_write_close();
                 }
+
+                unset($_SESSION);
+                session_id('');
             },
             'database' => static function (): void {
                 DatabaseConfig::cleanupForWorkerMode();
@@ -131,6 +155,7 @@ class WorkerRuntime
             'events' => static function () use ($workerConfig): void {
                 $config = get_object_vars($workerConfig);
                 $listeners = $config['resetEventListeners'] ?? [];
+
                 if (! is_array($listeners) || $listeners === []) {
                     Events::cleanupForWorkerMode();
 
@@ -139,11 +164,13 @@ class WorkerRuntime
 
                 // CI4 4.7.1+ accepts extra event names; 4.7.0 has no parameter.
                 $cleanup = new \ReflectionMethod(Events::class, 'cleanupForWorkerMode');
+
                 if ($cleanup->getNumberOfParameters() === 0) {
                     Events::cleanupForWorkerMode();
 
                     return;
                 }
+
                 $cleanup->invoke(null, $listeners);
             },
             'toolbar' => static function (): void {
